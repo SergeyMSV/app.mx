@@ -98,16 +98,9 @@
                     default:
                         throw new Exception("PSRF103, received message is not acceptable: " + msg);
                 }
-                return MakeOutMsgNoCRC("PSRFTXT,NMEA: ID 103 Ack Input");
+                return Utils.MakeOutMsgNoCRC("PSRFTXT,NMEA: ID 103 Ack Input");
             }
             return new();
-        }
-
-        List<string> MakeOutMsgNoCRC(string msg)
-        {
-            List<string> Strs = new();
-            Strs.Add(utils.ProtocolNMEA.MakeMsgNoCRC(msg));
-            return Strs;
         }
     }
 }

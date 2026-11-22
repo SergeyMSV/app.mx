@@ -85,4 +85,21 @@ namespace SergeM
             }
         }
     }
+
+    internal static class Utils
+    {
+        public static List<string> MakeOutMsg(string msg)
+        {
+            List<string> Strs = new();
+            Strs.Add(utils.ProtocolNMEA.MakeMsg(msg));
+            return Strs;
+        }
+
+        public static List<string> MakeOutMsgNoCRC(string msg)
+        {
+            List<string> Strs = new();
+            Strs.Add(utils.ProtocolNMEA.MakeMsgNoCRC(msg));
+            return Strs;
+        }
+    }
 }
