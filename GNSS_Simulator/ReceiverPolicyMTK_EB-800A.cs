@@ -59,10 +59,10 @@
                 return new();
 
             if (Payload[0] == "PMTK000" && Payload.Length == 1)
-                return MakeOutMsg("PMTK001,000,3");
+                return Utils.MakeOutMsg("PMTK001,000,3");
 
             if (Payload[0] == "PMTK605" && Payload.Length == 1)
-                return MakeOutMsg("PMTK705,AXN_0.2,1234,EB-800A,ABCD");
+                return Utils.MakeOutMsg("PMTK705,AXN_0.2,1234,EB-800A,ABCD");
 
             if (Payload[0] == "PMTK104" && Payload.Length == 1)
                 // [TBD] is it needed to sent response to PMTK104, first, before the reset sequence ?
@@ -77,17 +77,10 @@
                 m_MsgsEnabled.RMC.SetFrequency(Payload[5]);
                 m_MsgsEnabled.VTG.SetFrequency(Payload[6]);
                 m_MsgsEnabled.ZDA.SetFrequency(Payload[18]);
-                return MakeOutMsg("PMTK001,314,3");
+                return Utils.MakeOutMsg("PMTK001,314,3");
             }
 
             return new();
-        }
-
-        List<string> MakeOutMsg(string msg)
-        {
-            List<string> Strs = new();
-            Strs.Add(utils.ProtocolNMEA.MakeMsg(msg));
-            return Strs;
         }
     }
 }
