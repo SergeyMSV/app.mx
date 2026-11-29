@@ -87,7 +87,7 @@ public:
 	}
 
 protected:
-	void OnReceived(std::vector<std::uint8_t>& data) override
+	void OnReceived(const std::vector<std::uint8_t>& data) override
 	{
 		if (data.empty())
 			return;
