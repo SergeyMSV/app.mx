@@ -15,6 +15,12 @@ namespace packet
 {
 namespace nmea
 {
+namespace wnro
+{
+
+std::chrono::year_month_day GetCorrectedDateWNRO(std::time_t a_tm, std::chrono::year_month_day a_dateNow);
+
+}
 namespace base
 {
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -23,7 +29,6 @@ template
 	typename TTime,
 	typename TLatitude,
 	typename TLongitude,
-	typename TQuality,
 	typename TSatQty,
 	typename THDOP,
 	typename TAltitude,
@@ -33,11 +38,13 @@ template
 >
 struct tContentGGA : public type::tTypeVerified	// Global Positioning System Fix Data
 {
+	using tQuality = type::tQualityNoNull;	// 0
+
 	type::tGNSS GNSS;
 	TTime Time;								// UTC Time
 	TLatitude Latitude;
 	TLongitude Longitude;
-	TQuality Quality = TQuality(0);			// GPS Quality Indicator (Position Fix Indicator, 1 digit)
+	tQuality Quality = tQuality(0);			// GPS Quality Indicator (Position Fix Indicator, 1 digit)
 	TSatQty SatUsed = TSatQty(0);			// Satellites Used
 	THDOP HDOP;								// Horizontal Dilution of Precision 
 	TAltitude Altitude;						// Altitude re: mean-sea-level (geoid), meters
@@ -48,7 +55,7 @@ struct tContentGGA : public type::tTypeVerified	// Global Positioning System Fix
 	tContentGGA() = default;
 	explicit tContentGGA(const std::vector<std::string>& val)
 	{
-		if (val.size() != 15 || val[0].size() < 3 || std::strcmp(&val[0][2], GetID()))
+		if (val.size() != 15 || !val[0].ends_with(GetID()))
 		{
 			SetVerified(false);
 			return;
@@ -57,7 +64,7 @@ struct tContentGGA : public type::tTypeVerified	// Global Positioning System Fix
 		Time = TTime(val[1]);
 		Latitude = TLatitude(val[2], val[3]);
 		Longitude = TLongitude(val[4], val[5]);
-		Quality = TQuality(val[6]);
+		Quality = tQuality(val[6]);
 		SatUsed = TSatQty(val[7]);
 		HDOP = THDOP(val[8]);
 		Altitude = TAltitude(val[9], val[10]);
@@ -111,7 +118,7 @@ struct tContentGLL7 : public type::tTypeVerified	// Geographic Position - Latitu
 	tContentGLL7() = default;
 	explicit tContentGLL7(const std::vector<std::string>& val)
 	{
-		if (val.size() < 7 || val[0].size() < 3 || std::strcmp(&val[0][2], GetID()))
+		if (val.size() < 7 || !val[0].ends_with(GetID()))
 		{
 			SetVerified(false);
 			return;
@@ -182,19 +189,19 @@ struct tContentGLL8 : public tContentGLL7<TLatitude, TLongitude, TTime> // NMEA 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 template
 <
-	typename TSatID,
 	typename THDOP
 >
 struct tContentGSA : public type::tTypeVerified	// GNSS DOP and Active Satellites
 {
 	using tFixStatus = type::tUIntFixedNoNull<1>;
+	using tSatID = type::tUIntFixed<2>;				// 00		Satellite ID (GPS: 1-32, SBAS 33-64 (33=PRN120), GLONASS: 65-96) 
 
 	static constexpr std::size_t ChannelQty = 12;
 
 	type::tGNSS GNSS;
 	char OperMode = 0;						// M = Manual, forced to operate in 2D or 3D mode; A = Automatic, allowed to automatically switch 2D/3D
 	tFixStatus FixStatus = tFixStatus(0);	// 1 = Fix not available, 2 = 2D, 3 = 3D
-	TSatID SatsOnChannels[ChannelQty];		// ID numbers of satellites used in solution
+	tSatID SatsOnChannels[ChannelQty];		// ID numbers of satellites used in solution
 	THDOP PDOP;
 	THDOP HDOP;
 	THDOP VDOP;
@@ -202,7 +209,7 @@ struct tContentGSA : public type::tTypeVerified	// GNSS DOP and Active Satellite
 	tContentGSA() = default;
 	explicit tContentGSA(const std::vector<std::string>& val)
 	{
-		if (val.size() != 18 || val[0].size() < 3 || std::strcmp(&val[0][2], GetID()) || val[1].size() != 1 || val[2].size() != 1)
+		if (val.size() != 18 || !val[0].ends_with(GetID()) || val[1].size() != 1 || val[2].size() != 1)
 		{
 			SetVerified(false);
 			return;
@@ -212,7 +219,7 @@ struct tContentGSA : public type::tTypeVerified	// GNSS DOP and Active Satellite
 		FixStatus = tFixStatus(val[2]);
 		for (std::size_t i = 0; i < ChannelQty; ++i)
 		{
-			SatsOnChannels[i] = TSatID(val[3 + i]);
+			SatsOnChannels[i] = tSatID(val[3 + i]);
 		}
 		PDOP = THDOP(val[15]);
 		HDOP = THDOP(val[16]);
@@ -223,14 +230,15 @@ struct tContentGSA : public type::tTypeVerified	// GNSS DOP and Active Satellite
 
 	bool IsVerified() const
 	{
-		bool Verified = type::tTypeVerified::IsVerified() && type::IsVerified(GNSS, FixStatus, PDOP, HDOP, VDOP) &&
-			(OperMode == 'M' || OperMode == 'A') && FixStatus.GetValue() <= 3;
+		if (!type::tTypeVerified::IsVerified() || !type::IsVerified(GNSS, FixStatus, PDOP, HDOP, VDOP) || (OperMode != 'M' && OperMode != 'A')
+			|| FixStatus.GetValue() > 3)
+			return false;
 		for (const auto& i : SatsOnChannels)
 		{
 			if (!i.IsVerified())
-				Verified = false;
+				return false;
 		}
-		return Verified;
+		return true;
 	}
 
 	std::vector<std::string> GetPayload() const
@@ -254,48 +262,49 @@ struct tContentGSA : public type::tTypeVerified	// GNSS DOP and Active Satellite
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 template
 <
-	typename TMsgQty,
-	typename TMsgNum,
-	typename TSatQty,
-	typename TSatID,
 	typename TElevation,
 	typename TAzimuth,
 	typename TSNR
 >
 struct tContentGSV : public type::tTypeVerified	// GNSS Satellites in View
 {
-	type::tGNSS GNSS;
-	TMsgQty MsgQty;							// Total number of messages, 1 to 9
-	TMsgNum MsgNum;							// Message number, 1 to 9
-	TSatQty SatInView;						// Satellites in View 
+	using tMsgQty = type::tUIntFixedNoNull<1>;			// 0		Total number of messages, 1 to 9
+	using tMsgNum = type::tUIntFixedNoNull<1>;			// 0		Message number, 1 to 9
+	using tSatInViewQty = type::tUIntFixedNoNull<2>;	// 00 - 99
+	using tSatID = type::tUIntFixedNoNull<2>;			// 00		Satellite ID (GPS: 1-32, SBAS 33-64 (33=PRN120), GLONASS: 65-96) 
 
 	struct tSatellite
 	{
-		TSatID ID;							// Satellite ID (GPS: 1-32, SBAS 33-64 (33=PRN120), GLONASS: 65-96) 
+		tSatID ID;							// Satellite ID (GPS: 1-32, SBAS 33-64 (33=PRN120), GLONASS: 65-96) 
 		TElevation Elevation;				// Degree (Maximum 90)
 		TAzimuth Azimuth;					// Degree (Range 0 to 359)
 		TSNR SNR;							// SNR (C/No) 00-99 dB-Hz, null when not tracking
 	};
+
+	type::tGNSS GNSS;
+	tMsgQty MsgQty;							// Total number of messages, 1 to 9
+	tMsgNum MsgNum;							// Message number, 1 to 9
+	tSatInViewQty SatInView;				// Satellites in View 
 	std::vector<tSatellite> Sats;
 
 	tContentGSV() = default;
 	explicit tContentGSV(const std::vector<std::string>& val)
 	{
-		if (val.size() < 4 || val[0].size() < 3 || std::strcmp(&val[0][2], GetID()))
+		if (val.size() < 4 || !val[0].ends_with(GetID()))
 		{
 			SetVerified(false);
 			return;
 		}
 		GNSS = type::tGNSS(val[0]);
-		MsgQty = TMsgQty(val[1]);
-		MsgNum = TMsgNum(val[2]);
-		SatInView = TSatQty(val[3]);
+		MsgQty = tMsgQty(val[1]);
+		MsgNum = tMsgNum(val[2]);
+		SatInView = tSatInViewQty(val[3]);
 		const int SatQtyMsg = static_cast<int>((val.size() - 3) / 4);
 		for (int i = 1; i <= SatQtyMsg; ++i)
 		{
 			int Index = 4 * i;
 			tSatellite Sat{};
-			Sat.ID = TSatID(val[Index]);
+			Sat.ID = tSatID(val[Index]);
 			Sat.Elevation = TElevation(val[Index + 1]);
 			Sat.Azimuth = TAzimuth(val[Index + 2]);
 			Sat.SNR = TSNR(val[Index + 3]);
@@ -307,14 +316,14 @@ struct tContentGSV : public type::tTypeVerified	// GNSS Satellites in View
 
 	bool IsVerified() const
 	{
-		if (!type::tTypeVerified::IsVerified())
+		if (!type::tTypeVerified::IsVerified() || !type::IsVerified(GNSS, MsgQty, MsgNum, SatInView))
 			return false;
-		bool Verified = type::IsVerified(GNSS, MsgQty, MsgNum, SatInView);
-		for (auto& i : Sats)
+		for (const auto& i : Sats)
 		{
-			Verified = type::IsVerified(i.ID, i.Elevation, i.Azimuth, i.SNR);
+			if (!type::IsVerified(i.ID, i.Elevation, i.Azimuth, i.SNR))
+				return false;
 		}
-		return Verified;
+		return true;
 	}
 
 	std::vector<std::string> GetPayload() const
@@ -360,9 +369,7 @@ struct tContentRMC12 : public type::tTypeVerified	// Recommended Minimum Specifi
 	tContentRMC12() = default;
 	explicit tContentRMC12(const std::vector<std::string>& val)
 	{
-		if (val.size() < 12 ||
-			val[0].size() < 3 || std::strcmp(&val[0][2], GetID())
-			|| !val[10].empty() || !val[11].empty()) // 10 and 11 stand for Magnetic variation (not supported by receiver))
+		if (val.size() < 12 || !val[0].ends_with(GetID()) || !val[10].empty() || !val[11].empty()) // 10 and 11 stand for Magnetic variation (not supported by receiver))
 		{
 			SetVerified(false);
 			return;
@@ -383,6 +390,8 @@ struct tContentRMC12 : public type::tTypeVerified	// Recommended Minimum Specifi
 
 	std::pair<std::time_t, std::uint32_t> GetDateTime() const
 	{
+		if (!IsVerified())
+			return {};
 		auto [DtSec, Milliseconds] = utils::packet::nmea::type::hide::SplitDouble(Time.GetValue(), 3); // 3 -> milliseconds
 		std::time_t DateTime = Date.GetValue() + DtSec;
 		return { DateTime, Milliseconds };
@@ -452,7 +461,8 @@ struct tContentRMC13 : public tContentRMC12<TTime, TLatitude, TLongitude, TSpeed
 template
 <
 	typename TCourse,
-	typename TSpeed
+	typename TSpeed,
+	bool ConstFixedFields = true
 >
 struct tContentVTG9 : public type::tTypeVerified	// Course Over Ground and Ground Speed
 {
@@ -464,12 +474,27 @@ struct tContentVTG9 : public type::tTypeVerified	// Course Over Ground and Groun
 	tContentVTG9() = default;
 	explicit tContentVTG9(const std::vector<std::string>& val)
 	{
-		if (val.size() < 9 || val[0].size() < 3 || std::strcmp(&val[0][2], GetID()) ||
-			val[2] != "T" || val[3] != "" || val[4] != "M" || val[6] != "N" || val[8] != "K")
+		if (val.size() < 9 || !val[0].ends_with(GetID()) || val[3] != "")
 		{
 			SetVerified(false);
 			return;
 		}
+
+		if constexpr (ConstFixedFields)
+		{
+			if (val[2] != "T" || val[4] != "M" || val[6] != "N" || val[8] != "K")
+			{
+				SetVerified(false);
+				return;
+			}
+		}
+		// Some receivers can leave fixed fields empty if there is no other data included in the message.
+		else if ((val[1] != "" && val[2] != "T" && val[4] != "M") || (val[5] != "" && val[6] != "N") || (val[7] != "" && val[8] != "K"))
+		{
+			SetVerified(false);
+			return;
+		}
+
 		GNSS = type::tGNSS(val[0]);
 		Course = TCourse(val[1]);
 		Speed = TSpeed(val[5]);
@@ -487,13 +512,13 @@ struct tContentVTG9 : public type::tTypeVerified	// Course Over Ground and Groun
 		std::vector<std::string> Data;
 		Data.push_back(GNSS.ToString() + GetID());
 		Data.push_back(Course.ToString());
-		Data.push_back("T");
+		Data.push_back(ConstFixedFields || !Course.IsEmpty() ? "T" : "");
 		Data.push_back("");
-		Data.push_back("M");
+		Data.push_back(ConstFixedFields || !Course.IsEmpty() ? "M" : "");
 		Data.push_back(Speed.ToString());
-		Data.push_back("N");
+		Data.push_back(ConstFixedFields || !Speed.IsEmpty() ? "N" : "");
 		Data.push_back(SpeedKmH.ToString());
-		Data.push_back("K");
+		Data.push_back(ConstFixedFields || !SpeedKmH.IsEmpty() ? "K" : "");
 		return Data;
 	}
 };
@@ -502,11 +527,12 @@ template
 <
 	typename TCourse,
 	typename TSpeed,
-	typename TMode
+	typename TMode,
+	bool ConstFixedFields = true
 >
-struct tContentVTG10 : public tContentVTG9<TCourse, TSpeed>
+struct tContentVTG10 : public tContentVTG9<TCourse, TSpeed, ConstFixedFields>
 {
-	using tBase = tContentVTG9<TCourse, TSpeed>;
+	using tBase = tContentVTG9<TCourse, TSpeed, ConstFixedFields>;
 
 	TMode Mode;								// Positioning system Mode Indicator
 
@@ -556,7 +582,7 @@ struct tContentZDA : public type::tTypeVerified	// Time & Date
 	tContentZDA() = default;
 	explicit tContentZDA(const std::vector<std::string>& val)
 	{
-		if (val.size() != 7 || val[0].size() < 3 || std::strcmp(&val[0][2], GetID()))
+		if (val.size() != 7 || !val[0].ends_with(GetID()))
 		{
 			SetVerified(false);
 			return;
@@ -576,8 +602,12 @@ struct tContentZDA : public type::tTypeVerified	// Time & Date
 
 	std::pair<std::time_t, std::uint32_t> GetDateTime() const
 	{
+		if (!IsVerified())
+			return {};
 		auto [DtSec, Milliseconds] = utils::packet::nmea::type::hide::SplitDouble(Time.GetValue(), 3); // 3 -> milliseconds
 		std::chrono::year_month_day date(std::chrono::year(Year.GetValue()), std::chrono::month(Month.GetValue()), std::chrono::day(Day.GetValue()));
+		if (!date.ok())
+			return {};
 		auto dateTime = std::chrono::sys_days(date) + std::chrono::seconds(DtSec);
 		return { std::chrono::system_clock::to_time_t(dateTime), Milliseconds};
 	}
@@ -598,6 +628,59 @@ struct tContentZDA : public type::tTypeVerified	// Time & Date
 	}
 };
 ///////////////////////////////////////////////////////////////////////////////////////////////////
+struct tContentTXT : public type::tTypeVerified
+{
+	using tMsgQty = type::tUIntFixedNoNull<2>;			// 00	Total number of sentences, 01 to 99
+	using tMsgNum = type::tUIntFixedNoNull<2>;			// 00	Sentence number, 01 to 99
+	using tMsgID = type::tUIntFixedNoNull<2>;			// 00	Text identifier
+	
+	//enum class tID : std::uint8_t
+	//{
+	//	ERROR,
+	//	WARNING,
+	//	NOTICE,
+	//	USER = 0x07,
+	//};
+
+	type::tGNSS GNSS;
+	tMsgQty MsgQty;
+	tMsgNum MsgNum;
+	tMsgID MsgID;
+	std::string Msg;
+
+	tContentTXT() = default;
+	explicit tContentTXT(const std::vector<std::string>& val)
+	{
+		if (val.size() != 5 || !val[0].ends_with(GetID()))
+		{
+			SetVerified(false);
+			return;
+		}
+		GNSS = type::tGNSS(val[0]);
+		MsgQty = tMsgQty(val[1]);
+		MsgNum = tMsgNum(val[2]);
+		MsgID = tMsgID(val[3]);
+		Msg = val[4];
+	}
+
+	static const char* GetID() { return "TXT"; }
+
+	bool IsVerified() const { return type::tTypeVerified::IsVerified() && type::IsVerified(GNSS, MsgQty, MsgNum, MsgID); }
+
+	std::vector<std::string> GetPayload() const
+	{
+		if (!IsVerified())
+			return {};
+		std::vector<std::string> Data;
+		Data.push_back(GNSS.ToString() + GetID());
+		Data.push_back(MsgQty.ToString());
+		Data.push_back(MsgNum.ToString());
+		Data.push_back(MsgID.ToString());
+		Data.push_back(Msg);
+		return Data;
+	}
+};
+///////////////////////////////////////////////////////////////////////////////////////////////////
 }
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 template<typename T, typename TArg>
@@ -609,31 +692,6 @@ std::optional<T> Parse(const TArg& value)
 	return Pack;
 }
 ///////////////////////////////////////////////////////////////////////////////////////////////////
-namespace generic
-{
-	using tMsgQty = type::tUIntFixedNoNull<1>;						// 0		Total number of messages, 1 to 9
-	using tMsgNum = type::tUIntFixedNoNull<1>;						// 0		Message number, 1 to 9
-	using tSatInViewQty = type::tUIntFixedNoNull<2>;				// 00 - 99
-	using tSatID = type::tUIntFixedNoNull<2>;						// 00		Satellite ID (GPS: 1-32, SBAS 33-64 (33=PRN120), GLONASS: 65-96) 
-	using tElevation = type::tUIntFixedNoNull<2>;					// 00		Degree (Maximum 90)
-	using tAzimuth = type::tUIntFixedNoNull<3>;						// 000		Degree (Range 0 to 359)
-	using tSNR = type::tUIntFixed<2>;								// 00		SNR (C/No) 00-99 dB-Hz, null when not tracking
-
-	using tContentGSV = base::tContentGSV<tMsgQty, tMsgNum, tSatInViewQty, tSatID, tElevation, tAzimuth, tSNR>;
-}
-
-namespace advanced
-{
-	using tMsgQty = type::tUIntFixedNoNull<1>;						// 0			Total number of messages, 1 to 9
-	using tMsgNum = type::tUIntFixedNoNull<1>;						// 0			Message number, 1 to 9
-	using tSatInViewQty = type::tUIntFixedNoNull<2>;				// 00 - 99
-	using tSatID = type::tUIntFixedNoNull<2>;						// 00			Satellite ID (GPS: 1-32, SBAS 33-64 (33=PRN120), GLONASS: 65-96) 
-	using tElevation = type::tIntFixedNoNull<2>;					// 00, -1, -12	Degree (Maximum 90) (can be negative)
-	using tAzimuth = type::tUIntFixedNoNull<3>;						// 000			Degree (Range 0 to 359)
-	using tSNR = type::tUIntFixed<2>;								// 00			SNR (C/No) 00-99 dB-Hz, null when not tracking
-
-	using tContentGSV = base::tContentGSV<tMsgQty, tMsgNum, tSatInViewQty, tSatID, tElevation, tAzimuth, tSNR>;
-}
 
 namespace mtk_eb500 // MT3329	AXN_1.30
 {
@@ -649,42 +707,46 @@ namespace mtk_eb500 // MT3329	AXN_1.30
 	// $GPGSV,4,1,13,01,01,001,,02,02,002,22,03,33,003,33,04,04,004,*??
 
 	using tTime = type::tTimeNoNull<3>;										// 000000.000
-	using tDate = type::tDateNoNull;
+	using tDate = type::tDateNoNull;										// 000000
 	using tLatitude = type::tLatitudeNoNull<4>;								// 0000.0000,?
 	using tLongitude = type::tLongitudeNoNull<4>;							// 00000.0000,?
-	using tQuality = type::tQualityNoNull;									// 0
 	using tSatQty = type::tUIntNoNull<2>;									// 0 - 99
-	using tHDOP = type::tUFloatPrecisionFixed<2, 2>;							// ?.00
+	using tHDOP = type::tUFloatPrecisionFixed<2, 2>;						// ?.00
 	using tAltitude = type::tFloatPrecisionFixedUnitNoNull<5, 1>;			// ?.0,M			[?] tFloatPrecisionFixed maybe NoNull too
 	using tGeoidSeparation = type::tFloatPrecisionFixedUnitNoNull<4, 1>;	// ?.0,M			[?] tFloatPrecisionFixed maybe NoNull too
 	using tDiffAge = type::tUFloatPrecisionFixed<3, 1>;						// 0.0 - 999.9				[?]
 	using tDiffStation = type::tUIntFixed<4>;								// 0000 - 9999
+	using tElevation = type::tUIntFixedNoNull<2>;							// 00		Degree (Maximum 90)
+	using tAzimuth = type::tUIntFixedNoNull<3>;								// 000		Degree (Range 0 to 359)
+	using tSNR = type::tUIntFixed<2>;										// 00		SNR (C/No) 00-99 dB-Hz, null when not tracking
 	using tSpeed = type::tUFloatPrecisionFixedNoNull<4, 2>;					// 0.00 - 9999.99
 	using tCourse = type::tUFloatPrecisionFixedNoNull<3, 2>;				// 0.00 - 999.99
 	using tMode = type::tModeNoNull;										// A
 
-	using tContentGGA = base::tContentGGA<tTime, tLatitude, tLongitude, tQuality, tSatQty, tHDOP, tAltitude, tGeoidSeparation, tDiffAge, tDiffStation>;
-	using tContentGSV = generic::tContentGSV;
+	using tContentGGA = base::tContentGGA<tTime, tLatitude, tLongitude, tSatQty, tHDOP, tAltitude, tGeoidSeparation, tDiffAge, tDiffStation>;
+	using tContentGSV = base::tContentGSV<tElevation, tAzimuth, tSNR>;
 	using tContentRMC = base::tContentRMC13<tTime, tLatitude, tLongitude, tSpeed, tCourse, tDate, tMode>;
 }
 
 namespace mtk_eb800a // MT3339	AXN_3.8
 {
 	//$GNGLL,,,,,000106.799,V,N*64
+	//$GNRMC,210805.445,V,,,,,-0.01,260.46,081126,,,N*7E\xd\xa"); - ER: GNRMC 210805.445 V     -0.01 260.46 081126   N (speed over ground is negative) - [such messages are ignored]
 	//$GNZDA,000106.799,06,01,1980,,*4F
 
 	using tTime = type::tTimeNoNull<3>;										// 000000.000
-	using tDate = type::tDateNoNull;
+	using tDate = type::tDateNoNull;										// 000000
 	using tLatitude = type::tLatitude<6>;									// 0000.000000,?
 	using tLongitude = type::tLongitude<6>;									// 00000.000000,?
-	using tQuality = type::tQualityNoNull;									// 0
 	using tSatQty = type::tUIntNoNull<2>;									// 0 - 99
-	using tSatID = type::tUIntFixed<2>;										// 00		Satellite ID (GPS: 1-32, SBAS 33-64 (33=PRN120), GLONASS: 65-96) 
 	using tHDOP = type::tUFloatPrecisionFixed<2, 2>;						// ?.00
 	using tAltitude = type::tFloatPrecisionFixedUnitNoNull<5, 3>;			// ?.000,M
 	using tGeoidSeparation = type::tFloatPrecisionFixedUnitNoNull<4, 3>;	// ?.000,M
 	using tDiffAge = type::tUFloatPrecisionFixed<3, 1>;						// 0.0 - 999.9			[?]
 	using tDiffStation = type::tUIntFixed<4>;								// 0000 - 9999
+	using tElevation = type::tUIntFixed<2>;									// 00		Degree (Maximum 90)
+	using tAzimuth = type::tUIntFixed<3>;									// 000		Degree (Range 0 to 359)
+	using tSNR = type::tUIntFixed<2>;										// 00		SNR (C/No) 00-99 dB-Hz, null when not tracking
 	using tSpeed = type::tUFloatPrecisionFixedNoNull<4, 2>;					// 0.00 - 9999.99
 	using tCourse = type::tUFloatPrecisionFixedNoNull<3, 2>;				// 0.00 - 999.99
 	using tMode = type::tModeNoNull;										// A
@@ -694,35 +756,16 @@ namespace mtk_eb800a // MT3339	AXN_3.8
 	using tLocalZoneHours = type::tIntFixed<2>;								// 00 to �13 hrs
 	using tLocalZoneMinutes = type::tUIntFixed<2>;							// 00 to +59
 
-namespace gsv
-{
-	// $GPGSV,1,1,01,01,35,,*??
-
-	using tMsgQty = type::tUIntFixedNoNull<1>;								// 0		Total number of messages, 1 to 9
-	using tMsgNum = type::tUIntFixedNoNull<1>;								// 0		Message number, 1 to 9
-	using tSatInViewQty = type::tUIntFixedNoNull<2>;						// 00 - 99
-	using tSatID = type::tUIntFixedNoNull<2>;								// 00		Satellite ID (GPS: 1-32, SBAS 33-64 (33=PRN120), GLONASS: 65-96) 
-	using tElevation = type::tUIntFixed<2>;									// 00		Degree (Maximum 90)
-	using tAzimuth = type::tUIntFixed<3>;									// 000		Degree (Range 0 to 359)
-	using tSNR = type::tUIntFixed<2>;										// 00		SNR (C/No) 00-99 dB-Hz, null when not tracking
-
-	using tContentGSV = base::tContentGSV<tMsgQty, tMsgNum, tSatInViewQty, tSatID, tElevation, tAzimuth, tSNR>;
-}
-
-	using tContentGGA = base::tContentGGA<tTime, tLatitude, tLongitude, tQuality, tSatQty, tHDOP, tAltitude, tGeoidSeparation, tDiffAge, tDiffStation>;
+	using tContentGGA = base::tContentGGA<tTime, tLatitude, tLongitude, tSatQty, tHDOP, tAltitude, tGeoidSeparation, tDiffAge, tDiffStation>;
 	using tContentGLL = base::tContentGLL8<tLatitude, tLongitude, tTime, tMode>;
-	using tContentGSA = base::tContentGSA<tSatID, tHDOP>;
-	using tContentGSV = gsv::tContentGSV;
+	using tContentGSA = base::tContentGSA<tHDOP>;
+	using tContentGSV = base::tContentGSV<tElevation, tAzimuth, tSNR>;
 	using tContentRMC = base::tContentRMC13<tTime, tLatitude, tLongitude, tSpeed, tCourse, tDate, tMode>;
 	using tContentVTG = base::tContentVTG10<tCourse, tSpeed, tMode>;
 	using tContentZDA = base::tContentZDA<tTime, tDay, tMonth, tYear, tLocalZoneHours, tLocalZoneMinutes>;
 }
-//namespace mtk_axn_3_10
-//{
-// 
-// 
-//}
-namespace mtk_sc872_a // MT3333	AXN_3.84
+
+namespace mtk_sc872a // MT3333 AXN_3.84
 {
 	// $GNGGA,235949.799,,,,,0,0,,,M,,M,,*51
 	// $GPGSV,1,1,04,01,,,44,02,,,30,03,,,45,17,,,38*72
@@ -760,17 +803,18 @@ namespace mtk_sc872_a // MT3333	AXN_3.84
 	//$GNVTG,87.26,T,,M,2.16,N,4.01,K,A*18
 
 	using tTime = type::tTimeNoNull<3>;										// 000000.000
-	using tDate = type::tDateNoNull;
+	using tDate = type::tDateNoNull;										// 000000
 	using tLatitude = type::tLatitude<4>;									// 0000.0000,?
 	using tLongitude = type::tLongitude<4>;									// 00000.0000,?
-	using tQuality = type::tQualityNoNull;									// 0
 	using tSatQty = type::tUIntNoNull<2>;									// 0 - 99
-	using tSatID = type::tUIntFixed<2>;										// 00		Satellite ID (GPS: 1-32, SBAS 33-64 (33=PRN120), GLONASS: 65-96) 
 	using tHDOP = type::tUFloatPrecisionFixed<2, 2>;						// ?.00
 	using tAltitude = type::tFloatPrecisionFixedUnitNoNull<5, 1>;			// ?.0,M
 	using tGeoidSeparation = type::tFloatPrecisionFixedUnitNoNull<4, 1>;	// ?.0,M
 	using tDiffAge = type::tUFloatPrecisionFixed<3, 1>;						// 0.0 - 999.9			[?]
 	using tDiffStation = type::tUIntFixed<4>;								// 0000 - 9999
+	using tElevation = type::tUIntFixed<2>;									// 00		Degree (Maximum 90)
+	using tAzimuth = type::tUIntFixed<3>;									// 000		Degree (Range 0 to 359)
+	using tSNR = type::tUIntFixed<2>;										// 00		SNR (C/No) 00-99 dB-Hz, null when not tracking
 	using tSpeed = type::tUFloatPrecisionFixedNoNull<4, 2>;					// 0.00 - 9999.99
 	using tCourse = type::tUFloatPrecisionFixedNoNull<3, 2>;				// 0.00 - 999.99
 	using tMode = type::tModeNoNull;										// A
@@ -780,29 +824,30 @@ namespace mtk_sc872_a // MT3333	AXN_3.84
 	using tLocalZoneHours = type::tIntFixed<2>;								// 00 to �13 hrs
 	using tLocalZoneMinutes = type::tUIntFixed<2>;							// 00 to +59
 
-	using tContentGGA = base::tContentGGA<tTime, tLatitude, tLongitude, tQuality, tSatQty, tHDOP, tAltitude, tGeoidSeparation, tDiffAge, tDiffStation>;
+	using tContentGGA = base::tContentGGA<tTime, tLatitude, tLongitude, tSatQty, tHDOP, tAltitude, tGeoidSeparation, tDiffAge, tDiffStation>;
 	using tContentGLL = base::tContentGLL8<tLatitude, tLongitude, tTime, tMode>;
-	using tContentGSA = base::tContentGSA<tSatID, tHDOP>;
-	using tContentGSV = generic::tContentGSV;
+	using tContentGSA = base::tContentGSA<tHDOP>;
+	using tContentGSV = base::tContentGSV<tElevation, tAzimuth, tSNR>;
 	using tContentRMC = base::tContentRMC13<tTime, tLatitude, tLongitude, tSpeed, tCourse, tDate, tMode>;
-	using tContentVTG = base::tContentVTG9<tCourse, tSpeed>;
+	using tContentVTG = base::tContentVTG10<tCourse, tSpeed, tMode>;
 	using tContentZDA = base::tContentZDA<tTime, tDay, tMonth, tYear, tLocalZoneHours, tLocalZoneMinutes>;
 }
 
-namespace sirf_gsu_7x
+namespace sirf_gsu7x
 {
 	using tTime = type::tTimeNoNull<3>;									// 000000.000
-	using tDate = type::tDateNoNull;
+	using tDate = type::tDateNoNull;									// 000000
 	using tLatitude = type::tLatitudeNoNull<4>;							// 0000.0000,?
 	using tLongitude = type::tLongitudeNoNull<4>;						// 00000.0000,?
-	using tQuality = type::tQualityNoNull;								// 0
 	using tSatQty = type::tUIntFixedNoNull<2>;							// 00
-	using tSatID = type::tUIntFixed<2>;									// 00		Satellite ID (GPS: 1-32, SBAS 33-64 (33=PRN120), GLONASS: 65-96) 
 	using tHDOP = type::tUFloatFixedNoNull<2, 1>;						// 00.0
 	using tAltitude = type::tFloatFixedStrictNoNullUnitNoNull<5, 1>;	// 00000.0,M		-0014.2,M
 	using tGeoidSeparation = type::tFloatFixedNoNullUnitNoNull<4, 1>;	// 0000.0,M			-014.2,M
 	using tDiffAge = type::tUFloatFixedNoNull<3, 1>;					// 000.0
 	using tDiffStation = type::tUIntFixedNoNull<4>;						// 0000
+	using tElevation = type::tIntFixedNoNull<2>;						// 00, -1, -12	Degree (Maximum 90) (can be negative)
+	using tAzimuth = type::tUIntFixedNoNull<3>;							// 000			Degree (Range 0 to 359)
+	using tSNR = type::tUIntFixed<2>;									// 00			SNR (C/No) 00-99 dB-Hz, null when not tracking
 	using tSpeed = type::tUFloatFixedNoNull<4, 2>;						// 9999.99
 	using tCourse = type::tUFloatFixedNoNull<3, 2>;						// 999.99
 	using tDay = type::tUIntFixedNoNull<2>;								// 00
@@ -811,10 +856,10 @@ namespace sirf_gsu_7x
 	using tLocalZoneHours = type::tIntFixed<2>;							// 00 to �13 hrs	(not supported)
 	using tLocalZoneMinutes = type::tUIntFixed<2>;						// 00 to +59		(not supported)
 	
-	using tContentGGA = base::tContentGGA<tTime, tLatitude, tLongitude, tQuality, tSatQty, tHDOP, tAltitude, tGeoidSeparation, tDiffAge, tDiffStation>;
+	using tContentGGA = base::tContentGGA<tTime, tLatitude, tLongitude, tSatQty, tHDOP, tAltitude, tGeoidSeparation, tDiffAge, tDiffStation>;
 	using tContentGLL = base::tContentGLL7<tLatitude, tLongitude, tTime>;
-	using tContentGSA = base::tContentGSA<tSatID, tHDOP>;
-	using tContentGSV = advanced::tContentGSV;
+	using tContentGSA = base::tContentGSA<tHDOP>;
+	using tContentGSV = base::tContentGSV<tElevation, tAzimuth, tSNR>;
 	using tContentRMC = base::tContentRMC12<tTime, tLatitude, tLongitude, tSpeed, tCourse, tDate>;
 	using tContentVTG = base::tContentVTG9<tCourse, tSpeed>;
 	using tContentZDA = base::tContentZDA<tTime, tDay, tMonth, tYear, tLocalZoneHours, tLocalZoneMinutes>;
@@ -823,27 +868,62 @@ namespace sirf_gsu_7x
 namespace sirf_lr9548s
 {
 	using tTime = type::tTimeNoNull<3>;									// 000000.000
-	using tDate = type::tDateNoNull;
+	using tDate = type::tDateNoNull;									// 000000
 	using tLatitude = type::tLatitudeNoNull<4>;							// 0000.0000,?
 	using tLongitude = type::tLongitudeNoNull<4>;						// 00000.0000,?
-	using tQuality = type::tQualityNoNull;								// 0
 	using tSatQty = type::tUIntFixedNoNull<2>;							// 00
-	using tSatID = type::tUIntFixed<2>;									// 00		Satellite ID (GPS: 1-32, SBAS 33-64 (33=PRN120), GLONASS: 65-96) 
 	using tHDOP = type::tFloatPrecisionFixedNoNull<2, 1>;				// ?.0
 	using tAltitude = type::tFloatPrecisionFixedUnitNoNull<5, 1>;		// ?.0,M		-14.2,M
 	using tGeoidSeparation = type::tFloatPrecisionFixedUnitNoNull<4, 1>;// ?.0,M
 	using tDiffAge = type::tFloatPrecisionFixedNoNull<3, 1>;			// ?.0
 	using tDiffStation = type::tUIntFixedNoNull<4>;						// 0000
+	using tElevation = type::tIntFixedNoNull<2>;						// 00, -1, -12	Degree (Maximum 90) (can be negative)
+	using tAzimuth = type::tUIntFixedNoNull<3>;							// 000			Degree (Range 0 to 359)
+	using tSNR = type::tUIntFixed<2>;									// 00			SNR (C/No) 00-99 dB-Hz, null when not tracking
 	using tSpeed = type::tUFloatNoNull<4, 2>;							// ?.?
 	using tCourse = type::tUFloatPrecisionFixedNoNull<3, 2>;			// ?.00
 	using tMode = type::tModeNoNull;									// A
 
-	using tContentGGA = base::tContentGGA<tTime, tLatitude, tLongitude, tQuality, tSatQty, tHDOP, tAltitude, tGeoidSeparation, tDiffAge, tDiffStation>;
+	using tContentGGA = base::tContentGGA<tTime, tLatitude, tLongitude, tSatQty, tHDOP, tAltitude, tGeoidSeparation, tDiffAge, tDiffStation>;
 	using tContentGLL = base::tContentGLL7<tLatitude, tLongitude, tTime>;
-	using tContentGSA = base::tContentGSA<tSatID, tHDOP>;
-	using tContentGSV = advanced::tContentGSV;
+	using tContentGSA = base::tContentGSA<tHDOP>;
+	using tContentGSV = base::tContentGSV<tElevation, tAzimuth, tSNR>;
 	using tContentRMC = base::tContentRMC13<tTime, tLatitude, tLongitude, tSpeed, tCourse, tDate, tMode>;
 	using tContentVTG = base::tContentVTG10<tCourse, tSpeed, tMode>;
+}
+
+namespace ublox_tim4h
+{
+	using tTime = type::tTime<2>;										// 000000.00
+	using tDate = type::tDate;											// 000000
+	using tLatitude = type::tLatitude<5>;								// 0000.00000,?
+	using tLongitude = type::tLongitude<5>;								// 00000.00000,?
+	using tSatQty = type::tUIntFixedNoNull<2>;							// 00
+	using tHDOP = type::tUFloatPrecisionFixed<2, 2>;					// ?.00
+	using tAltitude = type::tFloatPrecisionFixedUnit<5, 1>;				// ?.0,M		-14.2,M
+	using tGeoidSeparation = type::tFloatPrecisionFixedUnit<4, 1>;		// ?.0,M
+	using tDiffAge = type::tFloatPrecisionFixed<3, 1>;					// ?.0
+	using tDiffStation = type::tUIntFixed<4>;							// 0000
+	using tElevation = type::tIntFixed<2>;								// 00, -1, -12	Degree (Maximum 90) (can be negative)
+	using tAzimuth = type::tUIntFixed<3>;								// 000			Degree (Range 0 to 359)
+	using tSNR = type::tUIntFixed<2>;									// 00			SNR (C/No) 00-99 dB-Hz, null when not tracking
+	using tSpeed = type::tUFloatPrecisionFixed<4, 3>;					// ?.000
+	using tCourse = type::tUFloatPrecisionFixed<3, 2>;					// ?.00
+	using tMode = type::tModeNoNull;									// A
+	using tDay = type::tUIntFixed<2>;									// 00
+	using tMonth = type::tUIntFixed<2>;									// 00
+	using tYear = type::tUIntFixed<4>;									// 1980
+	using tLocalZoneHours = type::tIntFixed<2>;							// 00 to �13 hrs	(not supported)
+	using tLocalZoneMinutes = type::tUIntFixed<2>;						// 00 to +59		(not supported)
+
+	using tContentGGA = base::tContentGGA<tTime, tLatitude, tLongitude, tSatQty, tHDOP, tAltitude, tGeoidSeparation, tDiffAge, tDiffStation>;
+	using tContentGLL = base::tContentGLL8<tLatitude, tLongitude, tTime, tMode>;
+	using tContentGSA = base::tContentGSA<tHDOP>;
+	using tContentGSV = base::tContentGSV<tElevation, tAzimuth, tSNR>;
+	using tContentRMC = base::tContentRMC13<tTime, tLatitude, tLongitude, tSpeed, tCourse, tDate, tMode>;
+	using tContentVTG = base::tContentVTG10<tCourse, tSpeed, tMode, false>; // Statements in fixed fields can disappear in empty messages. This is not the most useful message.
+	using tContentZDA = base::tContentZDA<tTime, tDay, tMonth, tYear, tLocalZoneHours, tLocalZoneMinutes>;
+	using tContentTXT = base::tContentTXT;
 }
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 }
