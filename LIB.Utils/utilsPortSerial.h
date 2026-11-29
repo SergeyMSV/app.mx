@@ -19,6 +19,8 @@
 
 #include <boost/asio.hpp>
 
+#include <iostream>
+
 namespace utils
 {
 namespace port
@@ -137,6 +139,7 @@ public:
 
 	bool SetBaudRate(std::uint32_t val)
 	{
+		std::cout << "SetBR : " << std::to_string(val) << '\n';
 		if (val == 0)
 			return false;
 		bool Result = false;
