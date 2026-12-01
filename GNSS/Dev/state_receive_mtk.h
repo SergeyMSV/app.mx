@@ -20,22 +20,19 @@ protected:
 			if (a_content.Value.size() != 3)
 				return tContentType::None;
 
+			const bool IsStart = a_content.Value[1] == "011" && a_content.Value[2] == "MTKGPS";
+			bool Match = false;
 			switch (m_ResetSequence)
 			{
 			case 0:
-			case 2:
-				if (a_content.Value[1] == "011" && a_content.Value[2] == "MTKGPS")
-					++m_ResetSequence;
-				break;
-			case 1:
-				if (a_content.Value[1] == "010" && a_content.Value[2] == "001")
-					++m_ResetSequence;
-				break;
-			case 3:
-				if (a_content.Value[1] == "010" && a_content.Value[2] == "002")
-					++m_ResetSequence;
-				break;
+			case 2: Match = IsStart; break;
+			case 1: Match = a_content.Value[1] == "010" && a_content.Value[2] == "001"; break;
+			case 3: Match = a_content.Value[1] == "010" && a_content.Value[2] == "002"; break;
 			}
+			if (Match)
+				++m_ResetSequence;
+			else
+				m_ResetSequence = IsStart ? 1 : 0;
 
 			if (m_ResetSequence == 4)
 				return tContentType::Restart;

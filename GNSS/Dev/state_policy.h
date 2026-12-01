@@ -53,13 +53,13 @@ struct tPolicyMTK_SC872_A : public tPolicyMTK
 	static constexpr int NumRMC = 1;
 	static constexpr int NumVTG = 2;
 	static constexpr int NumZDA = tContentSet_Msg_Last;
-	using tContentGGA = utils::packet::nmea::mtk_sc872_a::tContentGGA;
-	using tContentGLL = utils::packet::nmea::mtk_sc872_a::tContentGLL;
-	using tContentGSA = utils::packet::nmea::mtk_sc872_a::tContentGSA;
-	using tContentGSV = utils::packet::nmea::mtk_sc872_a::tContentGSV;
-	using tContentRMC = utils::packet::nmea::mtk_sc872_a::tContentRMC;
-	using tContentVTG = utils::packet::nmea::mtk_sc872_a::tContentVTG;
-	using tContentZDA = utils::packet::nmea::mtk_sc872_a::tContentZDA;
+	using tContentGGA = utils::packet::nmea::mtk_sc872a::tContentGGA;
+	using tContentGLL = utils::packet::nmea::mtk_sc872a::tContentGLL;
+	using tContentGSA = utils::packet::nmea::mtk_sc872a::tContentGSA;
+	using tContentGSV = utils::packet::nmea::mtk_sc872a::tContentGSV;
+	using tContentRMC = utils::packet::nmea::mtk_sc872a::tContentRMC;
+	using tContentVTG = utils::packet::nmea::mtk_sc872a::tContentVTG;
+	using tContentZDA = utils::packet::nmea::mtk_sc872a::tContentZDA;
 	using tContentP = utils::packet::nmea::mtk::tContentPMTK;
 };
 
@@ -81,13 +81,13 @@ struct tPolicySiRF_GSU_7x : public tPolicySiRF
 	static constexpr int NumRMC = 3;
 	static constexpr int NumVTG = 4;
 	static constexpr int NumZDA = tContentSet_Msg_Last;
-	using tContentGGA = utils::packet::nmea::sirf_gsu_7x::tContentGGA;
-	using tContentGLL = utils::packet::nmea::sirf_gsu_7x::tContentGLL;
-	using tContentGSA = utils::packet::nmea::sirf_gsu_7x::tContentGSA;
-	using tContentGSV = utils::packet::nmea::sirf_gsu_7x::tContentGSV;
-	using tContentRMC = utils::packet::nmea::sirf_gsu_7x::tContentRMC;
-	using tContentVTG = utils::packet::nmea::sirf_gsu_7x::tContentVTG;
-	using tContentZDA = utils::packet::nmea::sirf_gsu_7x::tContentZDA;
+	using tContentGGA = utils::packet::nmea::sirf_gsu7x::tContentGGA;
+	using tContentGLL = utils::packet::nmea::sirf_gsu7x::tContentGLL;
+	using tContentGSA = utils::packet::nmea::sirf_gsu7x::tContentGSA;
+	using tContentGSV = utils::packet::nmea::sirf_gsu7x::tContentGSV;
+	using tContentRMC = utils::packet::nmea::sirf_gsu7x::tContentRMC;
+	using tContentVTG = utils::packet::nmea::sirf_gsu7x::tContentVTG;
+	using tContentZDA = utils::packet::nmea::sirf_gsu7x::tContentZDA;
 	using tContentP = utils::packet::nmea::sirf::tContentPSRF;
 };
 

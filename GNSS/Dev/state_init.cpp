@@ -8,7 +8,7 @@ namespace state
 std::optional<std::pair<tDataSetHW, tStatus>> TryMTK(tPortUART& port, const tConfig& dsConfig);
 std::optional<std::pair<tDataSetHW, tStatus>> TrySiRF(tPortUART& port, const tConfig& dsConfig);
 
-std::uint32_t SelectBR(tPortUART& port)
+std::uint32_t AutoSelectBR(tPortUART& port)
 {
 	const std::uint32_t BR = port.GetBaudRate();
 	if (ReceiveAnyNMEA<tPacketNMEA>(port)) // It tests at the default baudrate.
@@ -17,6 +17,7 @@ std::uint32_t SelectBR(tPortUART& port)
 	for (auto i : BRs)
 	{
 		port.SetBaudRate(i);
+		port.Flush(); // Discard data received at the previous baudrate.
 		if (ReceiveAnyNMEA<tPacketNMEA>(port))
 			return i;
 	}
@@ -26,7 +27,8 @@ std::uint32_t SelectBR(tPortUART& port)
 
 std::pair<tDataSetHW, tStatus> Init(tPortUART& port, const tConfig& dsConfig)
 {
-	SelectBR(port);
+	if (AutoSelectBR(port) == 0)
+		return { {}, tStatus::InitNotResponded };
 
 	std::optional<std::pair<tDataSetHW, tStatus>> DsHWStatusOpt;
 	DsHWStatusOpt = TrySiRF(port, dsConfig);
