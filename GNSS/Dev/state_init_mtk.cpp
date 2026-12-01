@@ -10,7 +10,7 @@ namespace dev
 namespace state
 {
 
-std::uint32_t SelectBR(tPortUART& port);
+std::uint32_t AutoSelectBR(tPortUART& port);
 
 std::optional<std::pair<tDataSetHW, tStatus>> TryMTK(tPortUART& a_port, const tConfig& a_config)
 {
@@ -18,6 +18,7 @@ std::optional<std::pair<tDataSetHW, tStatus>> TryMTK(tPortUART& a_port, const tC
 	using namespace utils::packet::nmea::mtk;
 
 	{
+		a_port.Flush(); // Discard stale data.
 		a_port.Send("$PMTK000*32\xd\xa"); // echo - that means that chip is MTK
 		std::vector<tContentPMTK_TEST> rsp = ReceiveResponse<tPacketNMEA, tContentPMTK_TEST>(a_port);
 		if (rsp.empty())
@@ -27,6 +28,7 @@ std::optional<std::pair<tDataSetHW, tStatus>> TryMTK(tPortUART& a_port, const tC
 	tDataSetHW dsHW{};
 	dsHW.Chip = "MTK";
 	{
+		a_port.Flush();
 		a_port.Send("$PMTK605*31\xd\xa");
 		std::vector<tContentPMTK> rsp = ReceiveResponse<tPacketNMEA, tContentPMTK>(a_port, 1);
 		if (rsp.empty())
@@ -46,6 +48,7 @@ std::optional<std::pair<tDataSetHW, tStatus>> TryMTK(tPortUART& a_port, const tC
 	}
 	else
 	{
+		a_port.Flush();
 		a_port.Send("$PTWS,VERSION,GET*0C\xd\xa");
 		std::vector<telit::tContentVERSION> rsp = ReceiveResponse<tPacketNMEA, telit::tContentVERSION> (a_port, 1);
 		if (!rsp.empty())
@@ -57,27 +60,33 @@ std::optional<std::pair<tDataSetHW, tStatus>> TryMTK(tPortUART& a_port, const tC
 		}
 	}
 
+	bool brFound = false;
 	for (int i = 0; i < 2; ++i) // The baudrate can be changed once.
 	{
 		//a_port.Send("$PMTK103*30\xd\xa"); // Cold Restart
+		a_port.Flush();
 		a_port.Send("$PMTK104*37\xd\xa"); // Full Cold Restart	-	The Serial Port setting will be reset to the default value.
 		// $PMTK011,MTKGPS*08
 		// $PMTK010,001*2E
 		// $PMTK011,MTKGPS*08
 		// $PMTK010,002*2D
 		std::vector<tContentPMTK> rsp = ReceiveResponse<tPacketNMEA, tContentPMTK>(a_port, 4);
-		if (rsp.empty())
+		if (!rsp.empty())
 		{
-			if (i == 1)
-				return { { dsHW, tStatus::InitNotResponded } };
-			SelectBR(a_port);
+			brFound = true;
+			break;
 		}
+		AutoSelectBR(a_port);
 	}
+
+	if (!brFound)
+		return { { dsHW, tStatus::InitNotResponded } };
 
 	if (!SetSerialPortBR<tPolicyMTK>(a_port, a_config))
 		return { { dsHW, tStatus::InitSetBaudrate } };
 
 	{
+		a_port.Flush();
 		a_port.Send("$PMTK314,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,1,0*29\xd\xa"); // GLL,RMC,VTG,GGA,GSA,GSV,...,ZDA once a second
 		std::vector<tContentACK> rsp = ReceiveResponse<tPacketNMEA, tContentACK>(a_port, 1);
 		if (rsp.empty())

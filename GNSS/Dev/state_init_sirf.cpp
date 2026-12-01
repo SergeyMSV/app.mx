@@ -24,7 +24,7 @@ std::optional<tDataSetHW> TrySiRF_Parse_Legacy(const std::vector<sirf_legacy::tC
 		if (utils::string::Contains(i.Value[2], "Version ")) // $PSRFTXTVersion ...*XX
 		{
 			dsHW.Manufacturer = "LEADTEK";
-			std::vector<std::string_view> strs = utils::string::SplitTrimString(a_rsp[0].Value[2], ' ');
+			std::vector<std::string_view> strs = utils::string::SplitTrimString(i.Value[2], ' ');
 			if (strs.size() == 2)
 				dsHW.Firmware = strs[1];
 			dsHW.Model = "LR9548S";
@@ -69,6 +69,7 @@ std::optional<tDataSetHW> TrySiRF_Parse(const std::vector<sirf_legacy::tContentP
 
 std::optional<std::pair<tDataSetHW, tStatus>> TrySiRF(tPortUART& a_port, const tConfig& a_config)
 {
+	a_port.Flush(); // Discard stale data.
 	a_port.Send("$PSRF101,0,0,0,0,0,0,12,1*15\xd\xa"); // Hot Restart
 	//a_port.Send("$PSRF101,0,0,0,0,0,0,12,2*16\xd\xa"); // Warm Restart
 	//a_port.Send("$PSRF101,0,0,0,0,0,0,12,4*10\xd\xa"); // Cold Restart
@@ -82,7 +83,7 @@ std::optional<std::pair<tDataSetHW, tStatus>> TrySiRF(tPortUART& a_port, const t
 	if (!dsHWOpt.has_value())
 		dsHWOpt = TrySiRF_Parse(rsp, dsHW);
 	if (!dsHWOpt.has_value())
-		return { { dsHW, tStatus::InitNotSupported } };
+		return {};
 
 	if (!SetSerialPortBR<tPolicySiRF>(a_port, a_config))
 		return { { dsHW, tStatus::InitSetBaudrate } };

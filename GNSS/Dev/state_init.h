@@ -79,6 +79,7 @@ bool SetSerialPortBR(tPortUART& port, const tConfig& dsConfig)
 	port.Send(TPolicy::MakePacketNMEA_SetSerialPort(dsConfig.GetUART().BR));
 	std::this_thread::sleep_for(std::chrono::milliseconds(100));
 	port.SetBaudRate(dsConfig.GetUART().BR);
+	port.Flush(); // Discard data received at the previous baudrate.
 	return ReceiveAnyNMEA<tPacketNMEA>(port);
 }
 
