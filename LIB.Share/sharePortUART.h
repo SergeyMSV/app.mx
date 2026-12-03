@@ -80,7 +80,7 @@ protected:
 		{
 			std::this_thread::sleep_for(std::chrono::milliseconds(100)); // [#]
 			std::vector<std::uint8_t> Received = TransactionJSON_UART_Receive(MXTWR_EP_UART);
-			if (!Received.empty())
+			if (!m_ThreadReceiveExit && !Received.empty())
 				OnReceived(Received);
 		}
 	}

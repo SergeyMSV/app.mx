@@ -12,9 +12,9 @@
 
 #include <boost/asio.hpp>
 
-int main(int argc, char* argv[])
+int mx_main(const std::filesystem::path& a_path)
 {
-	dev::tConfig config = dev::tConfig(argv[0]);
+	dev::tConfig config = dev::tConfig(a_path);
 	share::RemoveFilesOutdated(config.GetOutFile());
 	if (config.GetUART().IsWrong())
 		return utils::exit_code::EX_CONFIG;
@@ -79,5 +79,18 @@ int main(int argc, char* argv[])
 	ioc.stop();
 	if (iocThread.joinable())
 		iocThread.join();
+}
+
+int main(int argc, char* argv[])
+{
+	try
+	{
+		mx_main(argv[0]);
+	}
+	catch (std::exception& e)
+	{
+		std::cerr << e.what() << '\n';
+		return utils::exit_code::EX_SOFTWARE;
+	}
 	return utils::exit_code::EX_OK;
 }
