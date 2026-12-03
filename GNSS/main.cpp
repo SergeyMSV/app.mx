@@ -12,14 +12,9 @@
 
 #include <boost/asio.hpp>
 
-int main(int argc, char* argv[])
+void mx_main(const dev::tConfig& a_config)
 {
-	dev::tConfig config = dev::tConfig(argv[0]);
-	share::RemoveFilesOutdated(config.GetOutFile());
-	if (config.GetUART().IsWrong())
-		return utils::exit_code::EX_CONFIG;
-
-	const share::config::tOutFileCap logConfig = config.GetLog();
+	const share::config::tOutFileCap logConfig = a_config.GetLog();
 	tLog log(logConfig.Path, logConfig.QtyMax, logConfig.Prefix, logConfig.Capacity);
 	log.WriteLine("Start");
 
@@ -36,7 +31,7 @@ int main(int argc, char* argv[])
 		}
 		});
 
-	const share::config::port::tUART_Config UARTConfig = config.GetUART();
+	const share::config::port::tUART_Config UARTConfig = a_config.GetUART();
 
 	bool restart = false;
 	while (true)
@@ -54,14 +49,14 @@ int main(int argc, char* argv[])
 		{
 			dev::tPortUART Port(ioc, UARTConfig.ID, UARTConfig.BR);
 
-			auto [DsHW, Status] = dev::state::Init(Port, config);
+			auto [DsHW, Status] = dev::state::Init(Port, a_config);
 			if (Status != dev::state::tStatus::None)
 			{
 				log.WriteLine(dev::state::ToString(Status));
 				continue;
 			}
 			log.WriteLine(DsHW.ToString());
-			Status = dev::state::Receive(Port, config, DsHW, log);
+			Status = dev::state::Receive(Port, a_config, DsHW, log);
 			if (Status != dev::state::tStatus::None)
 			{
 				log.WriteLine(dev::state::ToString(Status));
@@ -79,5 +74,22 @@ int main(int argc, char* argv[])
 	ioc.stop();
 	if (iocThread.joinable())
 		iocThread.join();
+}
+
+int main(int argc, char* argv[])
+{
+	try
+	{
+		dev::tConfig config = dev::tConfig(argv[0]);
+		share::RemoveFilesOutdated(config.GetOutFile());
+		if (config.GetUART().IsWrong())
+			return utils::exit_code::EX_CONFIG;
+		mx_main(config);
+	}
+	catch (std::exception& e)
+	{
+		std::cerr << e.what() << '\n';
+		return utils::exit_code::EX_SOFTWARE;
+	}
 	return utils::exit_code::EX_OK;
 }
