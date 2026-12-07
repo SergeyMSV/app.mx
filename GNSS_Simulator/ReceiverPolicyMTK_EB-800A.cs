@@ -61,12 +61,21 @@
             if (Payload[0] == "PMTK000" && Payload.Length == 1)
                 return Utils.MakeOutMsg("PMTK001,000,3");
 
-            if (Payload[0] == "PMTK605" && Payload.Length == 1)
-                return Utils.MakeOutMsg("PMTK705,AXN_0.2,1234,EB-800A,ABCD");
-
             if (Payload[0] == "PMTK104" && Payload.Length == 1)
                 // [TBD] is it needed to sent response to PMTK104, first, before the reset sequence ?
                 return MakeOutMsgSetRestart(0);
+
+            if (Payload[0] == "PMTK251" && Payload.Length == 2)
+            {
+                int Baudrate = 0;
+                try
+                {
+                    Baudrate = int.Parse(Payload[1]);
+                }
+                catch { }
+                PortBaudrateChanged?.Invoke(this, new(Baudrate));
+                return Utils.MakeOutMsg("PMTK001,251,3");
+            }
 
             if (Payload[0] == "PMTK314" && Payload.Length == 20)
             {
@@ -79,6 +88,9 @@
                 m_MsgsEnabled.ZDA.SetFrequency(Payload[18]);
                 return Utils.MakeOutMsg("PMTK001,314,3");
             }
+
+            if (Payload[0] == "PMTK605" && Payload.Length == 1)
+                return Utils.MakeOutMsg("PMTK705,AXN_0.2,1234,EB-800A,ABCD");
 
             return new();
         }
