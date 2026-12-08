@@ -26,6 +26,7 @@ struct tPolicyMTK
 struct tPolicyMTK_EB_800A : public tPolicyMTK
 {
 	static constexpr tReceiverModel ReceiverModel = tReceiverModel::MTK_EB_800A;
+	static constexpr bool FindMsgsPropNoCRC = false;
 	static constexpr int NumGGA = 0;
 	static constexpr int NumGLL = 1;
 	static constexpr int NumGSA = tContentSet_Msg_Skip; // GPGSA, GLGSA
@@ -40,12 +41,13 @@ struct tPolicyMTK_EB_800A : public tPolicyMTK
 	using tContentRMC = utils::packet::nmea::mtk_eb800a::tContentRMC;
 	using tContentVTG = utils::packet::nmea::mtk_eb800a::tContentVTG;
 	using tContentZDA = utils::packet::nmea::mtk_eb800a::tContentZDA;
-	using tContentP = utils::packet::nmea::mtk::tContentPMTK;
+	using tContentP = utils::packet::nmea::mtk_eb800a::tContentP;
 };
 
 struct tPolicyMTK_SC872_A : public tPolicyMTK
 {
 	static constexpr tReceiverModel ReceiverModel = tReceiverModel::MTK_SC872_A;
+	static constexpr bool FindMsgsPropNoCRC = false;
 	static constexpr int NumGGA = 0;
 	static constexpr int NumGLL = tContentSet_Msg_Skip;
 	static constexpr int NumGSA = tContentSet_Msg_Skip; // GPGSA, GLGSA
@@ -60,7 +62,7 @@ struct tPolicyMTK_SC872_A : public tPolicyMTK
 	using tContentRMC = utils::packet::nmea::mtk_sc872a::tContentRMC;
 	using tContentVTG = utils::packet::nmea::mtk_sc872a::tContentVTG;
 	using tContentZDA = utils::packet::nmea::mtk_sc872a::tContentZDA;
-	using tContentP = utils::packet::nmea::mtk::tContentPMTK;
+	using tContentP = utils::packet::nmea::mtk_sc872a::tContentP;
 };
 
 struct tPolicySiRF
@@ -74,6 +76,7 @@ struct tPolicySiRF
 struct tPolicySiRF_GSU_7x : public tPolicySiRF
 {
 	static constexpr tReceiverModel ReceiverModel = tReceiverModel::SiRF_GSU_7x;
+	static constexpr bool FindMsgsPropNoCRC = true;
 	static constexpr int NumGGA = 0;
 	static constexpr int NumGLL = 1;
 	static constexpr int NumGSA = 2;
@@ -88,12 +91,13 @@ struct tPolicySiRF_GSU_7x : public tPolicySiRF
 	using tContentRMC = utils::packet::nmea::sirf_gsu7x::tContentRMC;
 	using tContentVTG = utils::packet::nmea::sirf_gsu7x::tContentVTG;
 	using tContentZDA = utils::packet::nmea::sirf_gsu7x::tContentZDA;
-	using tContentP = utils::packet::nmea::sirf::tContentPSRF;
+	using tContentP = utils::packet::nmea::sirf_gsu7x::tContentP;
 };
 
 struct tPolicySiRF_LR9548S : public tPolicySiRF
 {
 	static constexpr tReceiverModel ReceiverModel = tReceiverModel::SiRF_LR9548S;
+	static constexpr bool FindMsgsPropNoCRC = false;
 	static constexpr int NumGGA = 0;
 	static constexpr int NumGLL = tContentSet_Msg_Skip;
 	static constexpr int NumGSA = 1;
@@ -108,7 +112,7 @@ struct tPolicySiRF_LR9548S : public tPolicySiRF
 	using tContentRMC = utils::packet::nmea::sirf_lr9548s::tContentRMC;
 	using tContentVTG = utils::packet::nmea::sirf_lr9548s::tContentVTG;
 	using tContentZDA = tContentNotSupported;
-	using tContentP = tContentNotSupported;
+	using tContentP = utils::packet::nmea::sirf_lr9548s::tContentP;
 };
 
 }

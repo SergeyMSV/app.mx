@@ -21,6 +21,7 @@ enum class tContentType
 	GNSS,
 	Restart,
 	Error,
+	NoPackets,
 };
 
 template <typename TPolicy>
@@ -32,7 +33,44 @@ class tContentSet
 	tDataSetGNSS m_DataSetGNSS{};
 
 public:
-	tContentType operator()(const tPacketNMEA& packet, tLog& a_log)
+	tContentType operator()(std::vector<std::uint8_t>& a_dataRaw, tLog& a_log)
+	{
+		if constexpr (TPolicy::FindMsgsPropNoCRC)
+		{
+			std::vector<std::uint8_t> dataRawNoCRC = a_dataRaw;
+
+			std::optional<tPacketNMEA> PacketFoundOpt = tPacketNMEA::Find(a_dataRaw);
+			if (PacketFoundOpt.has_value())
+				return Parse(*PacketFoundOpt, a_log);
+
+			std::optional<tPacketNMEANoCRC> PacketFoundNoCRCOpt = tPacketNMEANoCRC::Find(dataRawNoCRC);
+			if (PacketFoundNoCRCOpt.has_value())
+			{
+				a_dataRaw = std::move(dataRawNoCRC);
+				return Parse(*PacketFoundNoCRCOpt, a_log);
+			}
+		}
+		else
+		{
+			std::optional<tPacketNMEA> PacketFoundOpt = tPacketNMEA::Find(a_dataRaw);
+			if (PacketFoundOpt.has_value())
+				return Parse(*PacketFoundOpt, a_log);
+		}
+		return tContentType::NoPackets;
+	}
+
+	std::optional<tDataSetGNSS> GetDataSetGNSS() const
+	{
+		if (m_Error)
+			return {};
+		return m_DataSetGNSS;
+	}
+
+protected:
+	virtual tContentType HandleContentP(const typename TPolicy::tContentP& a_content) { return tContentType::None; }
+
+private:
+	tContentType Parse(const tPacketNMEA& packet, tLog& a_log)
 	{
 		{
 			std::optional<typename TPolicy::tContentGSV> MsgOpt = utils::packet::nmea::Parse<typename TPolicy::tContentGSV>(packet.GetPayloadValue());
@@ -103,7 +141,7 @@ public:
 #ifdef GNSS_TEST
 				std::cout << " " << MsgOpt->GetID();
 #endif // GNSS_TEST
-				if constexpr (TPolicy::ReceiverModel == tReceiverModel::SiRF_LR9548S) // This receiver doesn't support ZDA.
+				if constexpr (std::is_same_v<typename TPolicy::tContentZDA, tContentNotSupported>)
 				{
 					auto [DtSec, DtMSec] = utils::packet::nmea::type::hide::SplitDouble(MsgOpt->Time.GetValue(), 3); // 3 -> milliseconds
 					this->m_DataSetGNSS.DateTime = { MsgOpt->Date.GetValue() + DtSec ,  DtMSec };
@@ -160,17 +198,26 @@ public:
 		return tContentType::None;
 	}
 
-	std::optional<tDataSetGNSS> GetDataSetGNSS() const
+	tContentType Parse(const tPacketNMEANoCRC& packet, tLog& a_log)
 	{
-		if (m_Error)
-			return {};
-		return m_DataSetGNSS;
+		// [*] Only propritary messages may be parsed without CRC.
+
+		//a_log.WriteLine(MakeLogMsg("NO CRC: ", packet.GetPayloadValue()));
+
+		if constexpr (!std::is_same_v<typename TPolicy::tContentP, tContentNotSupported>)
+		{
+			std::optional<typename TPolicy::tContentP> MsgOpt = utils::packet::nmea::Parse<typename TPolicy::tContentP>(packet.GetPayloadValue());
+			if (MsgOpt.has_value())
+			{
+				a_log.WriteLine(MakeLogMsg("NO CRC P", packet.GetPayloadValue()));
+				return HandleContentP(*MsgOpt);
+			}
+		}
+
+		a_log.WriteLine(MakeLogMsg("NO CRC ER", packet.GetPayloadValue()));
+		return tContentType::None;
 	}
 
-protected:
-	virtual tContentType HandleContentP(const typename TPolicy::tContentP& a_content) { return tContentType::None; }
-
-private:
 	tContentType IsLastMsg(int numMsg)
 	{
 		if (numMsg == tContentSet_Msg_Skip)
