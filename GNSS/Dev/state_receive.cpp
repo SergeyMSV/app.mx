@@ -29,10 +29,10 @@ tStatus ReceiveInternal(tPortUART& a_port, const tConfig& a_config, const tDataS
 		DataRaw.insert(DataRaw.end(), Data.begin(), Data.end());
 		while (true)
 		{
-			std::optional<tPacketNMEA> PacketFoundOpt = tPacketNMEA::Find(DataRaw);
-			if (!PacketFoundOpt.has_value())
+			tContentType ctype = ContentSet(DataRaw, a_log);
+			if (ctype == tContentType::NoPackets)
 				break;
-			switch (ContentSet(*PacketFoundOpt, a_log))
+			switch (ctype)
 			{
 			case tContentType::None: break;
 			case tContentType::GNSS:
