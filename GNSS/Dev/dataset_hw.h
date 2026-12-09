@@ -11,6 +11,7 @@ namespace chip_id
 
 constexpr char MTK[] = "MTK";
 constexpr char SiRF[] = "SiRF";
+constexpr char ublox[] = "ublox";
 
 }
 
@@ -21,6 +22,7 @@ enum class tReceiverModel
 	MTK_SC872A,
 	SiRF_GSU7x,
 	SiRF_LR9548S,
+	UBlox_TIM4H,
 };
 
 struct tDataSetHW

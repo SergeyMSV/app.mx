@@ -115,5 +115,34 @@ struct tPolicySiRF_LR9548S : public tPolicySiRF
 	using tContentP = utils::packet::nmea::sirf_lr9548s::tContentP;
 };
 
+struct tPolicyUBlox
+{
+	static std::vector<std::uint8_t> MakePacketNMEA_SetSerialPort(std::uint32_t baudrate)
+	{
+		return utils::packet::nmea::tPacketNMEA_Common_CRC(utils::packet::nmea::sirf::tContentPSRF_SetSerialPort(baudrate).GetPayload()).ToVector();
+	}
+};
+
+struct tPolicyUBlox_TIM4H : public tPolicyUBlox
+{
+	static constexpr tReceiverModel ReceiverModel = tReceiverModel::SiRF_LR9548S;
+	static constexpr bool FindMsgsPropNoCRC = false;
+	static constexpr int NumGGA = 0;
+	static constexpr int NumGLL = 1;
+	static constexpr int NumGSA = 2;
+	static constexpr int NumGSV = tContentSet_Msg_Skip;
+	static constexpr int NumRMC = 3;
+	static constexpr int NumVTG = 4;
+	static constexpr int NumZDA = tContentSet_Msg_Last;
+	using tContentGGA = utils::packet::nmea::ublox_tim4h::tContentGGA;
+	using tContentGLL = utils::packet::nmea::ublox_tim4h::tContentGLL;
+	using tContentGSA = utils::packet::nmea::ublox_tim4h::tContentGSA;
+	using tContentGSV = utils::packet::nmea::ublox_tim4h::tContentGSV;
+	using tContentRMC = utils::packet::nmea::ublox_tim4h::tContentRMC;
+	using tContentVTG = utils::packet::nmea::ublox_tim4h::tContentVTG;
+	using tContentZDA = utils::packet::nmea::ublox_tim4h::tContentZDA;
+	using tContentP = tContentNotSupported; //  utils::packet::nmea::ublox_tim4h::tContentP;
+};
+
 }
 }
