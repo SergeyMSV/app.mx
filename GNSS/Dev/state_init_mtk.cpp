@@ -26,7 +26,7 @@ std::optional<std::pair<tDataSetHW, tStatus>> TryMTK(tPortUART& a_port, const tC
 	}
 
 	tDataSetHW dsHW{};
-	dsHW.Chip = "MTK";
+	dsHW.Chip = chip_id::MTK;
 	{
 		a_port.Flush();
 		a_port.Send("$PMTK605*31\xd\xa");
@@ -44,7 +44,7 @@ std::optional<std::pair<tDataSetHW, tStatus>> TryMTK(tPortUART& a_port, const tC
 	if (!dsHW.Model.empty())
 	{
 		if (dsHW.Model == "EB-800A")
-			dsHW.ModelID = tReceiverModel::MTK_EB_800A;
+			dsHW.ModelID = tReceiverModel::MTK_EB800A;
 	}
 	else
 	{
@@ -56,7 +56,7 @@ std::optional<std::pair<tDataSetHW, tStatus>> TryMTK(tPortUART& a_port, const tC
 			dsHW.Manufacturer = "Telit";
 			dsHW.Model = rsp[0].Version;
 			if (dsHW.Model == "MT33-v3.8.4-STD-2.1.008-N96") // "SC872-A"
-				dsHW.ModelID = tReceiverModel::MTK_SC872_A;
+				dsHW.ModelID = tReceiverModel::MTK_SC872A;
 		}
 	}
 

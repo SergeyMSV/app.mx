@@ -63,22 +63,22 @@ tStatus ReceiveInternal(tPortUART& a_port, const tConfig& a_config, const tDataS
 
 tStatus Receive(tPortUART& a_port, const tConfig& a_dsConfig, const tDataSetHW& a_dsHW, tLog& a_log)
 {
-	if (a_dsHW.Chip == "MTK")
+	if (a_dsHW.Chip == chip_id::MTK)
 	{
 		switch (a_dsHW.ModelID)
 		{
-		case tReceiverModel::MTK_SC872_A: return ReceiveInternal<tContentSetMTK<tPolicyMTK_SC872_A>>(a_port, a_dsConfig, a_dsHW, a_log);
-		case tReceiverModel::MTK_EB_800A: return ReceiveInternal<tContentSetMTK<tPolicyMTK_EB_800A>>(a_port, a_dsConfig, a_dsHW, a_log);
+		case tReceiverModel::MTK_SC872A: return ReceiveInternal<tContentSetMTK<tPolicyMTK_SC872A>>(a_port, a_dsConfig, a_dsHW, a_log);
+		case tReceiverModel::MTK_EB800A: return ReceiveInternal<tContentSetMTK<tPolicyMTK_EB800A>>(a_port, a_dsConfig, a_dsHW, a_log);
 		default: break;
 		}
 		return tStatus::ReceiveNotSupportedModel;
 	}
 
-	if (a_dsHW.Chip == "SiRF")
+	if (a_dsHW.Chip == chip_id::SiRF)
 	{
 		switch (a_dsHW.ModelID)
 		{
-		case tReceiverModel::SiRF_GSU_7x: return ReceiveInternal<tContentSetSiRF<tPolicySiRF_GSU_7x>>(a_port, a_dsConfig, a_dsHW, a_log);
+		case tReceiverModel::SiRF_GSU7x: return ReceiveInternal<tContentSetSiRF<tPolicySiRF_GSU7x>>(a_port, a_dsConfig, a_dsHW, a_log);
 		case tReceiverModel::SiRF_LR9548S: return ReceiveInternal<tContentSetSiRF<tPolicySiRF_LR9548S>>(a_port, a_dsConfig, a_dsHW, a_log);
 		default: break;
 		}

@@ -23,9 +23,9 @@ struct tPolicyMTK
 	}
 };
 
-struct tPolicyMTK_EB_800A : public tPolicyMTK
+struct tPolicyMTK_EB800A : public tPolicyMTK
 {
-	static constexpr tReceiverModel ReceiverModel = tReceiverModel::MTK_EB_800A;
+	static constexpr tReceiverModel ReceiverModel = tReceiverModel::MTK_EB800A;
 	static constexpr bool FindMsgsPropNoCRC = false;
 	static constexpr int NumGGA = 0;
 	static constexpr int NumGLL = 1;
@@ -44,9 +44,9 @@ struct tPolicyMTK_EB_800A : public tPolicyMTK
 	using tContentP = utils::packet::nmea::mtk_eb800a::tContentP;
 };
 
-struct tPolicyMTK_SC872_A : public tPolicyMTK
+struct tPolicyMTK_SC872A : public tPolicyMTK
 {
-	static constexpr tReceiverModel ReceiverModel = tReceiverModel::MTK_SC872_A;
+	static constexpr tReceiverModel ReceiverModel = tReceiverModel::MTK_SC872A;
 	static constexpr bool FindMsgsPropNoCRC = false;
 	static constexpr int NumGGA = 0;
 	static constexpr int NumGLL = tContentSet_Msg_Skip;
@@ -73,9 +73,9 @@ struct tPolicySiRF
 	}
 };
 
-struct tPolicySiRF_GSU_7x : public tPolicySiRF
+struct tPolicySiRF_GSU7x : public tPolicySiRF
 {
-	static constexpr tReceiverModel ReceiverModel = tReceiverModel::SiRF_GSU_7x;
+	static constexpr tReceiverModel ReceiverModel = tReceiverModel::SiRF_GSU7x;
 	static constexpr bool FindMsgsPropNoCRC = true;
 	static constexpr int NumGGA = 0;
 	static constexpr int NumGLL = 1;

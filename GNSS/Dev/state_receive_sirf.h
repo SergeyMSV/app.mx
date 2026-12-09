@@ -21,7 +21,7 @@ protected:
 			if (a_content.Value.size() < 3 || !a_content.Value[1].starts_with("TXT"))
 				return tContentType::None;
 
-			if constexpr (TPolicy::ReceiverModel == tReceiverModel::SiRF_GSU_7x)
+			if constexpr (TPolicy::ReceiverModel == tReceiverModel::SiRF_GSU7x)
 			{
 				static constexpr const char* Expected[] = { "GSU-7x", "Firmware Checksum", "TOW:", "WK:", "POS:", "CLK:", "CHNL:", "Baud rate:" };
 				static constexpr int ExpectedQty = sizeof(Expected) / sizeof(Expected[0]);
