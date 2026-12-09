@@ -204,6 +204,7 @@
     <ClCompile Include="dev\state_init.cpp" />
     <ClCompile Include="dev\state_init_mtk.cpp" />
     <ClCompile Include="dev\state_init_sirf.cpp" />
+    <ClCompile Include="dev\state_init_ublox.cpp" />
     <ClCompile Include="dev\state_receive.cpp" />
     <ClCompile Include="main.cpp" />
   </ItemGroup>
@@ -242,6 +243,7 @@
     <ClInclude Include="dev\state_receive.h" />
     <ClInclude Include="dev\state_receive_mtk.h" />
     <ClInclude Include="dev\state_receive_sirf.h" />
+    <ClInclude Include="dev\state_receive_ublox.h" />
     <ClInclude Include="libConfig.h" />
   </ItemGroup>
   <ItemGroup>

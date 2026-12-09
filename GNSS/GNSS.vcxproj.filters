@@ -72,6 +72,9 @@
       <Filter>dev</Filter>
     </ClCompile>
     <ClCompile Include="devConfig.cpp" />
+    <ClCompile Include="dev\state_init_ublox.cpp">
+      <Filter>dev</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="devConfig.h" />
@@ -173,6 +176,9 @@
       <Filter>dev</Filter>
     </ClInclude>
     <ClInclude Include="dev\state_receive_sirf.h">
+      <Filter>dev</Filter>
+    </ClInclude>
+    <ClInclude Include="dev\state_receive_ublox.h">
       <Filter>dev</Filter>
     </ClInclude>
   </ItemGroup>

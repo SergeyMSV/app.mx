@@ -86,6 +86,16 @@ tStatus Receive(tPortUART& a_port, const tConfig& a_dsConfig, const tDataSetHW& 
 		return tStatus::ReceiveNotSupportedModel;
 	}
 
+	if (a_dsHW.Chip == chip_id::ublox)
+	{
+		switch (a_dsHW.ModelID)
+		{
+		case tReceiverModel::UBlox_TIM4H: return ReceiveInternal<tContentSetSiRF<tPolicyUBlox_TIM4H>>(a_port, a_dsConfig, a_dsHW, a_log);
+		default: break;
+		}
+		return tStatus::ReceiveNotSupportedModel;
+	}
+
 	// [TBD] generic
 
 	return tStatus::ReceiveNotSupportedChip;

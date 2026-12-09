@@ -7,6 +7,7 @@ namespace state
 
 std::optional<std::pair<tDataSetHW, tStatus>> TryMTK(tPortUART& port, const tConfig& dsConfig);
 std::optional<std::pair<tDataSetHW, tStatus>> TrySiRF(tPortUART& port, const tConfig& dsConfig);
+std::optional<std::pair<tDataSetHW, tStatus>> TryUBlox(tPortUART& a_port, const tConfig& a_config);
 
 std::uint32_t AutoSelectBR(tPortUART& port)
 {
@@ -34,6 +35,8 @@ std::pair<tDataSetHW, tStatus> Init(tPortUART& port, const tConfig& dsConfig)
 	DsHWStatusOpt = TrySiRF(port, dsConfig);
 	if (!DsHWStatusOpt.has_value())
 		DsHWStatusOpt = TryMTK(port, dsConfig);
+	if (!DsHWStatusOpt.has_value())
+		DsHWStatusOpt = TryUBlox(port, dsConfig);
 	if (!DsHWStatusOpt.has_value())
 		return { {}, tStatus::InitNotSupported };
 
