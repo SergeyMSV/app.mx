@@ -12,36 +12,33 @@ namespace state
 
 using namespace utils::packet::nmea;
 
-std::optional<tDataSetHW> TrySiRF_Parse_Legacy(const std::vector<sirf_legacy::tContentPSRF_TXT>& a_rsp, const tDataSetHW& a_dsHW)
+std::optional<tDataSetHW> TrySiRF_Parse_Legacy(const std::vector<sirf_legacy::tContentPSRF_TXT>& a_rsp, tDataSetHW a_dsHW)
 {
 	if (a_rsp.empty())
 		return {};
-	tDataSetHW dsHW = a_dsHW;
 	for (auto& i : a_rsp)
 	{
 		if (i.Value.size() != 3)
 			continue;
 		if (utils::string::Contains(i.Value[2], "Version ")) // $PSRFTXTVersion ...*XX
 		{
-			dsHW.Manufacturer = "LEADTEK";
+			a_dsHW.Manufacturer = "LEADTEK";
 			std::vector<std::string_view> strs = utils::string::SplitTrimString(i.Value[2], ' ');
 			if (strs.size() == 2)
-				dsHW.Firmware = strs[1];
-			dsHW.Model = "LR9548S";
-			dsHW.ModelID = tReceiverModel::SiRF_LR9548S;
+				a_dsHW.Firmware = strs[1];
+			a_dsHW.Model = "LR9548S";
+			a_dsHW.ModelID = tReceiverModel::SiRF_LR9548S;
 		}
 	}
-	if (dsHW.Model.empty())
+	if (a_dsHW.Model.empty())
 		return {};
-	return dsHW;
+	return a_dsHW;
 }
 
-std::optional<tDataSetHW> TrySiRF_Parse(const std::vector<sirf_legacy::tContentPSRF_TXT>& a_rsp, const tDataSetHW& a_dsHW)
+std::optional<tDataSetHW> TrySiRF_Parse(const std::vector<sirf_legacy::tContentPSRF_TXT>& a_rsp, tDataSetHW a_dsHW)
 {
 	if (a_rsp.empty())
 		return {};
-	tDataSetHW dsHW = a_dsHW;
-	dsHW.Chip = "SiRF";
 	for (auto& i : a_rsp)
 	{
 		if (i.Value.size() < 3)
@@ -51,20 +48,20 @@ std::optional<tDataSetHW> TrySiRF_Parse(const std::vector<sirf_legacy::tContentP
 			continue;
 		if (utils::string::Contains(strs[0], "GSU"))
 		{
-			dsHW.Model = strs[0];
-			dsHW.ModelID = tReceiverModel::SiRF_GSU_7x;
-			dsHW.Manufacturer = strs[1];
+			a_dsHW.Model = strs[0];
+			a_dsHW.ModelID = tReceiverModel::SiRF_GSU7x;
+			a_dsHW.Manufacturer = strs[1];
 			if (i.Value.size() == 4)
-				dsHW.Manufacturer += "," + i.Value[3];
+				a_dsHW.Manufacturer += "," + i.Value[3];
 		}
 		else if (strs[0] == "Firmware Checksum")
 		{
-			dsHW.FirmwareID = strs[1];
+			a_dsHW.FirmwareID = strs[1];
 		}
 	}
-	if (dsHW.Model.empty())
+	if (a_dsHW.Model.empty())
 		return {};
-	return dsHW;
+	return a_dsHW;
 }
 
 std::optional<std::pair<tDataSetHW, tStatus>> TrySiRF(tPortUART& a_port, const tConfig& a_config)
@@ -78,7 +75,7 @@ std::optional<std::pair<tDataSetHW, tStatus>> TrySiRF(tPortUART& a_port, const t
 	if (rsp.empty())
 		return {};
 	tDataSetHW dsHW{};
-	dsHW.Chip = "SiRF";
+	dsHW.Chip = chip_id::SiRF;
 	std::optional<tDataSetHW> dsHWOpt = TrySiRF_Parse_Legacy(rsp, dsHW);
 	if (!dsHWOpt.has_value())
 		dsHWOpt = TrySiRF_Parse(rsp, dsHW);

@@ -5,12 +5,20 @@
 namespace dev
 {
 
+namespace chip_id
+{
+
+constexpr char MTK[] = "MTK";
+constexpr char SiRF[] = "SiRF";
+
+}
+
 enum class tReceiverModel
 {
 	None,
-	MTK_EB_800A,
-	MTK_SC872_A,
-	SiRF_GSU_7x,
+	MTK_EB800A,
+	MTK_SC872A,
+	SiRF_GSU7x,
 	SiRF_LR9548S,
 };
 
