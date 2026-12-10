@@ -30,6 +30,7 @@ function MakePart(a_id) {
     const str = `<tr><td id="color${idStr}" bgcolor="white"></td><td>GNSS ${a_id ?? ""}</td><td id="input${idStr}_mode"></td></tr>`;
     return str + `
 <tr><td></td><td> UTC</td><td id="input${idStr}_utc"></td></tr>
+<tr><td></td><td> uptime</td><td id="input${idStr}_uptime"></td></tr>
 <tr><td></td><td> position</td><td id="input${idStr}_pos"></td></tr>
 <tr><td></td><td> quality</td><td><span id="input${idStr}_valid"></span> <span id="input${idStr}_hdop"></span> <span id="input${idStr}_gps_hdop"></span> <span id="input${idStr}_glo_hdop"></span></td></tr>
 <tr><td></td><td> GPS</td><td id="input${idStr}_gps"></td></tr>
@@ -64,6 +65,7 @@ function MakePageData(a_id) {
             data.class[idStr + "_mode"] = "";
         }
         data.input[idStr + "_utc"] = gnss.utc;
+        data.input[idStr + "_uptime"] = gnss.uptime;
         data.input[idStr + "_pos"] = sc_utils_gnss.GetPosSpdShort(gnss);
         sc_utils_gnss.SetValid(data, idStr + "_valid", gnss.valid);
         sc_utils_gnss.SetHDOP(data, idStr + "_hdop", gnss.hdop);
