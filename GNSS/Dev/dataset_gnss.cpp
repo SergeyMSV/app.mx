@@ -86,6 +86,8 @@ std::string tDataSetGNSS::ToJSON() const
 	SStr << " ]";*/
 	if (!ReceiverModel.empty())
 		SStr << ",\n \"model\": \"" << ReceiverModel << "\"";
+	if (ReceiverUptime.count() > 0)
+		SStr << ",\n \"uptime\": \"" << ToString(ReceiverUptime) << "\"";
 	SStr << "\n}";
 	return SStr.str();
 }
@@ -106,25 +108,16 @@ std::string tDataSetGNSS::ToString(std::time_t time) const
 	return {};
 }
 
-//void tDataSetGNSS::ToFile(const share::config::tOutFile& configOut) const // [TBD] use share::SaveOutFile instead of it
-//{
-//	const std::string DTStr = utils::time::tDateTime::Now().ToStringPath();
-//
-//	const std::filesystem::path Path = configOut.Path;
-//	const std::string FileName = configOut.Prefix + DTStr + ".json";
-//	const std::string TempFileName = settings::FileNameTempPrefix + FileName + ".tmp";
-//
-//	std::filesystem::path TempFilePath = Path / TempFileName;
-//	std::fstream File = std::fstream(TempFilePath, std::ios::out);
-//	if (!File.good())
-//		return; // [TBD] may be an exception should be throwned
-//	File << ToJSON();
-//	File.close();
-//
-//	std::filesystem::path FilePath = Path / FileName;
-//	std::error_code ec;
-//	std::filesystem::rename(TempFilePath, FilePath, ec);
-//	share::RemoveFilesOutdated(configOut);
-//}
+std::string tDataSetGNSS::ToString(std::chrono::seconds uptime) const
+{
+	std::uint64_t total = uptime.count();
+
+	int days = static_cast<int>(total / 86400);
+	int hours = static_cast<int>((total % 86400) / 3600);
+	int minutes = static_cast<int>((total % 3600) / 60);
+	int seconds = static_cast<int>(total % 60);
+
+	return std::format("{}d {:02}:{:02}:{:02}", days, hours, minutes, seconds);
+}
 
 }
