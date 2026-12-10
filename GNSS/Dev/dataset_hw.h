@@ -1,5 +1,6 @@
 #pragma once
 
+#include <chrono>
 #include <string>
 
 namespace dev
@@ -24,6 +25,7 @@ enum class tReceiverModel
 
 struct tDataSetHW
 {
+	std::chrono::steady_clock::time_point m_StartTimePoint;
 	std::string Manufacturer;
 	std::string Model;
 	std::string Firmware;
@@ -32,6 +34,19 @@ struct tDataSetHW
 	//std::string ChipModel;
 	//std::string Status;
 	tReceiverModel ModelID;
+
+	tDataSetHW()
+		:m_StartTimePoint(std::chrono::steady_clock::now()),
+		ModelID(tReceiverModel::None)
+	{
+	}
+
+	std::chrono::seconds GetUptime() const
+	{
+		auto now = std::chrono::steady_clock::now();
+		auto diff = now - m_StartTimePoint;
+		return std::chrono::duration_cast<std::chrono::seconds>(diff);
+	}
 
 	std::string ToString() const
 	{

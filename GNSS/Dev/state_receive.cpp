@@ -44,6 +44,7 @@ tStatus ReceiveInternal(tPortUART& a_port, const tConfig& a_config, const tDataS
 					timeReceived = std::chrono::steady_clock::now();
 
 					DataSetGNSSOpt->ReceiverModel = a_dsHW.Model;
+					DataSetGNSSOpt->ReceiverUptime = a_dsHW.GetUptime();
 #ifdef GNSS_TEST
 					std::cout << " -> " << DataSetGNSSOpt->ToString() << '\n';
 #else // GNSS_TEST

@@ -1,6 +1,7 @@
 #pragma once
 #include <devConfig.h>
 
+#include <chrono>
 #include <optional>
 #include <string>
 
@@ -12,6 +13,7 @@ namespace dev
 struct tDataSetGNSS
 {
 	std::string ReceiverModel;
+	std::chrono::seconds ReceiverUptime;
 
 	struct tDateTime
 	{
@@ -56,8 +58,7 @@ struct tDataSetGNSS
 private:
 	std::string ToString(tDateTime time) const;
 	std::string ToString(std::time_t time) const;
-	//std::string ToStringOutdated(tDateTime time) const;
-	//std::string ToStringOutdated(std::time_t time) const;
+	std::string ToString(std::chrono::seconds uptime) const;
 };
 
 }
