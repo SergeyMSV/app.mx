@@ -1,0 +1,29 @@
+body {
+    font-family: 'Menlo', 'Roboto Mono', monospace;
+    background-color: #000;
+    color: lightgrey;
+}
+td {
+    padding: 0px 5px;
+    white-space: break-spaces;
+}
+
+.text-blue {
+    color: blue;
+}
+
+.text-green {
+    color: green;
+}
+
+.text-orange {
+    color: orange;
+}
+
+.text-red {
+    color: red;
+}
+
+.text-yellow {
+    color: yellow;
+}

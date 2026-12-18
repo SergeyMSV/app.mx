@@ -44,6 +44,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MQTT_Dashboard", "MQTT_Dash
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "DSSens", "DSSens\DSSens.vcxproj", "{A56433D6-2795-4568-9BA6-331FD080BA4F}"
 EndProject
+Project("{9092AA53-FB77-4645-B42D-1CCCA6BD08BD}") = "WebGNSS", "WebGNSS\WebGNSS.njsproj", "{F04B8069-3481-43D3-8B1E-5F93F3249FD0}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -299,6 +301,18 @@ Global
 		{A56433D6-2795-4568-9BA6-331FD080BA4F}.Release|x64.Build.0 = Release|x64
 		{A56433D6-2795-4568-9BA6-331FD080BA4F}.Release|x86.ActiveCfg = Release|Win32
 		{A56433D6-2795-4568-9BA6-331FD080BA4F}.Release|x86.Build.0 = Release|Win32
+		{F04B8069-3481-43D3-8B1E-5F93F3249FD0}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F04B8069-3481-43D3-8B1E-5F93F3249FD0}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F04B8069-3481-43D3-8B1E-5F93F3249FD0}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{F04B8069-3481-43D3-8B1E-5F93F3249FD0}.Debug|x64.Build.0 = Debug|Any CPU
+		{F04B8069-3481-43D3-8B1E-5F93F3249FD0}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{F04B8069-3481-43D3-8B1E-5F93F3249FD0}.Debug|x86.Build.0 = Debug|Any CPU
+		{F04B8069-3481-43D3-8B1E-5F93F3249FD0}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F04B8069-3481-43D3-8B1E-5F93F3249FD0}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F04B8069-3481-43D3-8B1E-5F93F3249FD0}.Release|x64.ActiveCfg = Release|Any CPU
+		{F04B8069-3481-43D3-8B1E-5F93F3249FD0}.Release|x64.Build.0 = Release|Any CPU
+		{F04B8069-3481-43D3-8B1E-5F93F3249FD0}.Release|x86.ActiveCfg = Release|Any CPU
+		{F04B8069-3481-43D3-8B1E-5F93F3249FD0}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

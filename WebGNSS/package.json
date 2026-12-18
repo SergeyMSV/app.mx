@@ -1,0 +1,13 @@
+{
+  "name": "webstate",
+  "version": "0.0.0",
+  "description": "WebState",
+  "main": "server.js",
+  "author": {
+    "name": ""
+  },
+  "dependencies": {
+    "express": "^4.22.3",
+    "express-favicon": "^2.0.4"
+  }
+}
