@@ -39,6 +39,12 @@
       <Filter>dev</Filter>
     </ClCompile>
     <ClCompile Include="..\LIB.Utils\utilsLinux.cpp" />
+    <ClCompile Include="..\LIB.Share\shareUtilsFile.cpp">
+      <Filter>LIB.Share</Filter>
+    </ClCompile>
+    <ClCompile Include="..\LIB.Utils\utilsFile.cpp">
+      <Filter>LIB.Utils</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <Filter Include="LIB.Utils">
@@ -103,6 +109,13 @@
       <Filter>dev</Filter>
     </ClInclude>
     <ClInclude Include="..\LIB.Utils\utilsLinux.h" />
+    <ClInclude Include="devConfig.h" />
+    <ClInclude Include="..\LIB.Share\shareUtilsFile.h">
+      <Filter>LIB.Share</Filter>
+    </ClInclude>
+    <ClInclude Include="..\LIB.Utils\utilsFile.h">
+      <Filter>LIB.Utils</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="..\LIB.Utils\!Refresh.bat">

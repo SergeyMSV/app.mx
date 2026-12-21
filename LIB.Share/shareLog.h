@@ -2,7 +2,9 @@
 
 #include <libConfig.h>
 
+#ifdef LIB_SHARE_LOG_COUT
 #include <iostream>
+#endif // LIB_SHARE_LOG_COUT
 
 #include <utilsChrono.h>
 #include <utilsLog.h>
@@ -64,7 +66,9 @@ public:
 protected:
 	void WriteLog(const std::string& msg) override final
 	{
+#ifdef LIB_SHARE_LOG_COUT
 		std::cout << msg;
+#endif // LIB_SHARE_LOG_COUT
 	}
 };
 

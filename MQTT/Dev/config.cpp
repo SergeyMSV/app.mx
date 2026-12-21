@@ -1,17 +1,36 @@
 #include "config.h"
 
+#include <utilsPath.h>
+
 #include <boost/property_tree/json_parser.hpp>
 
 namespace dev
 {
 
-tConfig::tConfig(const std::string& a_filename_mx)
+tConfig::tConfig(const std::filesystem::path& a_path)
 {
-	boost::property_tree::ptree PTreeMX;
-	boost::property_tree::json_parser::read_json(a_filename_mx, PTreeMX);
-	m_Platform = share::config::tPlatform(PTreeMX);
-	m_UID = share::config::tUID(PTreeMX);
-	m_Family = share::config::tFamily(PTreeMX);
+	const std::string appName = utils::path::GetAppNameMain(a_path);
+	const std::string mxConfPath = utils::path::GetPathConfigExc("mx").string();
+
+	boost::property_tree::ptree mxPTree;
+	try
+	{
+		boost::property_tree::json_parser::read_json(mxConfPath, mxPTree);
+	}
+	catch (const boost::property_tree::file_parser_error& e)
+	{
+		throw std::runtime_error(std::string("Config parse error: ") + e.what());
+	}
+	catch (const std::exception& e)
+	{
+		throw std::runtime_error(std::string("Config error: ") + e.what());
+	}
+
+	m_Platform = share::config::tPlatform(mxPTree);
+	m_UID = share::config::tUID(mxPTree);
+	m_Family = share::config::tFamily(mxPTree);
+	m_OutFile = share::config::tOutFile("out", mxPTree, appName);
+	m_Log = share::config::tOutFileCap("log", mxPTree, appName);
 }
 
 }
