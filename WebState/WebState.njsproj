@@ -35,6 +35,7 @@
     <Content Include="package-lock.json" />
     <Content Include="page_gnssmon.js" />
     <Content Include="page_hwmon.js" />
+    <Content Include="page_mqttmon.js" />
     <Content Include="public\css\content.css" />
     <Content Include="public\favicon.ico" />
     <Content Include="public\js\jquery-3.7.1.js" />

@@ -2,7 +2,7 @@
 
 'use strict';
 
-const version = '0.2.10';
+const version = '0.3.1';
 
 const np_fs = require('fs');
 const np_express = require('express');
@@ -15,6 +15,7 @@ const sc_config = require('./config.js');
 const sc_page_hwmon = require('./page_hwmon.js');
 //const sc_page_gnss = require('./page_gnss.js');
 const sc_page_gnssmon = require('./page_gnssmon.js');
+const sc_page_mqttmon = require('./page_mqttmon.js');
 const sc_utils = require('./utils.js');
 
 app.get('/', (req, res) => {
@@ -31,6 +32,7 @@ app.get('/', (req, res) => {
         data.host.loadavg = sc_utils.GetLoadAvgShort();
         data.host.color = 'green';
         data.hwmon = sc_page_hwmon.GetPageData();
+        data.mqttmon = sc_page_mqttmon.GetPageData();
         data.gnssmon = sc_page_gnssmon.GetPageData();
         data.update_period = 500; // [#] ms
         res.status(200).json(data);
@@ -60,6 +62,7 @@ app.get('/', (req, res) => {
 <tr><td></td><td> uptime</td><td id="host_uptime"></td></tr>
 <tr><td></td><td> load avg.</td><td id="host_loadavg"></td></tr>
 ${sc_page_hwmon.GetPage()}
+${sc_page_mqttmon.GetPage()}
 ${sc_page_gnssmon.GetPage()}
 </table>
 </body>

@@ -46,6 +46,10 @@ function update() {
                             }
                         }
                         break;
+                    case 'mqttmon':
+                        SetElemText('inputmqtt_last_conn_tm', data[key]['input_last_conn_tm'] ?? '');
+                        SetElemBgColor('colormqtt', data[key]['color'] ?? 'gray');
+                        break;
                     case 'gnssmon':
                         const gnssQty = Object.keys(data[key]).length;
                         if (g_gnssQty === -1) {
