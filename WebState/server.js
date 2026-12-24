@@ -2,7 +2,7 @@
 
 'use strict';
 
-const version = '0.3.1';
+const version = '0.3.2';
 
 const np_fs = require('fs');
 const np_express = require('express');

@@ -1,1 +1,1 @@
-[{"id":"DS18B20_C63E","name":"ds18b20","label":"tst","temp1_input":"26.312500"},{"id":"DS18B20_8747","name":"ds18b20","label":"tst","temp1_input":"26.187500"}]
+[{"id":"DS18B20_C63E","name":"ds18b20","label":"tst","temp1_input":"26.312500"},{"id":"DS18B20_8747","name":"ds18b20","label":"tst","temp1_input":"26.187500"},{"id":"DS18B20_1234","name":"ds18b20","label":"ext","temp1_input":"-2.435"},{"id":"DS18B20_0234","name":"ds18b20","label":"out","temp1_input":"0.000"}]

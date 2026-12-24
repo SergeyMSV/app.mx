@@ -28,12 +28,14 @@ exports.GetPageData = function () {
     let data = { input: {}, color: {} };
     for (let i of g_hwmon) {
         if (Object.hasOwn(i, 'temp1_input')) {
-            data['input'][i.id] = GetTemperature(i.dir + '/' + 'temp1_input', 1000); // [#] 1000
+            const temp = ReadHwmon(i.dir + '/' + 'temp1_input', 1000); // [#] 1000
+            data['input'][i.id] = FormatTemperatureString(temp);
+            data['color'][i.id] = FormatTemperatureColor(temp);
         }
         if (Object.hasOwn(i, 'humidity1_input')) {
-            data['input'][i.id] += ' ' + GetHumidity(i.dir + '/' + 'humidity1_input', 1000); // [#] 1000
+            const humid = ReadHwmon(i.dir + '/' + 'humidity1_input', 1000); // [#] 1000
+            data['input'][i.id] += ' ' + FormatHumidityString(humid);
         }
-        data['color'][i.id] = 'green'; // [TBD] it depends on both things: temperature and humidity
     }
 
     const mxdssens = GetMxDSSens();
@@ -41,9 +43,10 @@ exports.GetPageData = function () {
         return data;
     for (let i of mxdssens.sens) {
         if (Object.hasOwn(i, 'temp1_input')) {
-            data['input'][i.id] = ReadTemperature(i['temp1_input']);
+            const temp = parseFloat(i['temp1_input']);
+            data['input'][i.id] = FormatTemperatureString(temp);
+            data['color'][i.id] = FormatTemperatureColor(temp);
         }
-        data['color'][i.id] = 'green'; // [TBD] it depends on both things: temperature and humidity
     }
 
     return data;
@@ -81,83 +84,44 @@ let g_hwmon = (() => {
     return [];
 })();
 
-function FormatTemperatureStr(a_temp) {
-    if (isNaN(a_temp))
+function FormatTemperatureString(a_value) {
+    if (isNaN(a_value))
         return 'n/a';
-    let val = (a_temp).toFixed(2);
+    let val = (a_value).toFixed(2);
     val = val.padStart(6, ' ');
     return 'T:' + val + '\xB0C'; // 0xB0 - Celsius degree sign.
 }
 
-function ReadTemperature(a_str) {
-    return FormatTemperatureStr(parseFloat(a_str));
+function FormatTemperatureColor(a_value) {
+    if (isNaN(a_value))
+        return 'red';
+    if (a_value < 0)
+        return 'blue';
+    if (a_value > 50)
+        return 'yellow';
+    return 'green';
 }
 
-function GetTemperature(a_path, a_div) {
+function FormatHumidityString(a_value) {
+    if (isNaN(a_value))
+        return 'n/a';
+    let val = (a_value).toFixed(2);
+    val = val.padStart(6, ' ');
+    return 'H:' + val + '%';
+}
+
+function ReadHwmon(a_path, a_div) {
     try {
         const str = sc_utils.ReadFile(a_path, '');
-        if (isNaN(parseInt(str)))
+        const num = parseInt(str);
+        if (isNaN(num))
             return 'n/a';
-        return FormatTemperatureStr(parseInt(str) / a_div);
+        return num / a_div;
     }
     catch {
         return 'err';
     }
 }
-
-function GetHumidity(a_path, a_div) {
-    try {
-        const str = sc_utils.ReadFile(a_path, '');
-        if (isNaN(parseInt(str)))
-            return 'n/a';
-        let val = (parseInt(str) / a_div).toFixed(2);
-        val = val.padStart(6, ' ');
-        return 'H:' + val + '%';
-    }
-    catch {
-        return 'err';
-    }
-}
-
-/*
-function GetThermal(a_filePath, a_thermalDiv) { // DEPRECATED
-    try {
-        const tempStr = sc_utils.ReadFile(a_filePath, '');
-        if (isNaN(parseInt(tempStr)))
-            return sc_utils_status.CPU_Thermal.NoData;
-        const temp = (parseInt(tempStr) / a_thermalDiv).toFixed(2);
-        return GetThermalStatus(temp);
-    }
-    catch {
-        return sc_utils_status.CPU_Thermal.NotSupported;
-    }
-}
-
-let g_cpu_thermal_status = sc_utils_status.CPU_Thermal.None
-function GetThermalStatus(a_value) {
-
-    function CheckTemp(val, min, max) {
-        const hysteresis = g_cpu_thermal_status != sc_utils_status.CPU_Thermal.None ? 1 : 0;
-        return val >= min + hysteresis && val <= max - hysteresis; // hysteresis
-    }
-
-    function TryStatus(val, min, max, status) {
-        if (!CheckTemp(val, min, max))
-            return false;
-        g_cpu_thermal_status = status;
-        return true;
-    }
-
-    for (const i of sc_utils_status.CPU_Thermal_Ranges) {
-        if (TryStatus(a_value, i.t_min, i.t_max, i.status))
-            break;
-    }
-
-    let st = Object.assign({}, g_cpu_thermal_status);
-    st.text = a_value + ' \xB0C'; // 0xB0 - celsius degree sign
-    return st;
-}
-*/
 
 function GetMxDSSens() {
     const configOut = sc_config.GetConfig().out;
